@@ -8,12 +8,6 @@ export const ADMIN_PERMISSIONS = [
   "pricing.manage",
   "partners.manage",
   "people.manage",
-  "knowledge.manage",
-  "marketing.manage",
-  "marketing.settings",
-  "marketing.draft",
-  "marketing.approve",
-  "marketing.audit",
   "social.manage",
   "accounts.manage",
   "media.upload",
@@ -23,12 +17,6 @@ export const ADMIN_CONTENT_PERMISSIONS = [
   "pricing.manage",
   "partners.manage",
   "people.manage",
-  "knowledge.manage",
-  "marketing.manage",
-  "marketing.settings",
-  "marketing.draft",
-  "marketing.approve",
-  "marketing.audit",
   "social.manage",
   "accounts.manage",
 ] as const;
@@ -40,7 +28,6 @@ export const LEGACY_EDITOR_PERMISSIONS: AdminPermission[] = [
   "pricing.manage",
   "partners.manage",
   "people.manage",
-  "knowledge.manage",
   "media.upload",
 ];
 // Keep the work factor within the Cloudflare Worker request CPU budget. The
@@ -181,11 +168,6 @@ export function hasAdminPermission(
   permission: AdminPermission,
 ) {
   return user.role === "owner" || user.permissions.includes(permission);
-}
-
-export type MarketingAdminPermission = "marketing.settings" | "marketing.draft" | "marketing.approve" | "marketing.audit";
-export function hasMarketingAdminPermission(user: { role: "owner" | "editor"; permissions: AdminPermission[] }, permission?: MarketingAdminPermission) {
-  return hasAdminPermission(user, "marketing.manage") || (permission ? hasAdminPermission(user, permission) : user.role === "owner" || user.permissions.some(value => value.startsWith("marketing.")));
 }
 
 export async function countAdmins() {

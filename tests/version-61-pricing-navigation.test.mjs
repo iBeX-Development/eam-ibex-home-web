@@ -26,7 +26,6 @@ test("version 61 opens pricing details at the heading without an automatic card 
 
 test("version 61 keeps administrator navigation outside every scrolling body", () => {
   const admin = read("app/admin/page.tsx"), style = read("app/globals.css");
-  assert.match(admin, /Home AI удирдлага/);
   assert.match(admin, /admin-hub-tabs/);
   assert.match(admin, /admin-hub-content/);
   assert.match(style, /admin-hub-shell\.admin-hub-single[\s\S]*grid-template-rows:\s*auto minmax\(0, 1fr\)/);

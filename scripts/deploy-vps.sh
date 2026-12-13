@@ -46,9 +46,6 @@ npm run build:vps
 echo "[deploy] applying PostgreSQL migrations"
 node --env-file=.env.vps scripts/migrate-postgres.mjs
 
-echo "[deploy] importing complete chat V88 data"
-node --env-file=.env.vps scripts/import-chat-v88.mjs
-
 echo "[deploy] reloading ${pm2_app}"
 PM2_APP="$pm2_app" node scripts/reload-vps.mjs
 pm2 save >/dev/null

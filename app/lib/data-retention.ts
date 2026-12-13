@@ -1,5 +1,4 @@
 import type { RuntimeEnv } from "../runtime/contracts";
-import { readHomeAiSettings } from "./home-ai-control";
 
 export async function purgeExpiredAccounts(runtime: RuntimeEnv, now = new Date()) {
   const cutoff = new Date(
@@ -48,9 +47,6 @@ export async function purgeExpiredAccounts(runtime: RuntimeEnv, now = new Date()
 }
 
 export async function runDataRetention(runtime: RuntimeEnv, now = new Date()) {
-  const { settings } = await readHomeAiSettings(runtime.DB);
-  const cutoff = new Date(now.getTime() - settings.historyRetentionDays * 86_400_000).toISOString();
-  await runtime.DB.prepare("DELETE FROM customer_ai_messages WHERE created_at<?").bind(cutoff).run();
   const purged = await purgeExpiredAccounts(runtime, now);
-  return { purged, historyRetentionDays: settings.historyRetentionDays };
+  return { purged };
 }

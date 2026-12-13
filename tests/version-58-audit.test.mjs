@@ -4,16 +4,6 @@ import test from "node:test";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("AI execution fails closed behind persistent request and budget controls", () => {
-  const route = read("app/api/agentic/run/route.ts");
-  const schema = read("db/schema.ts");
-  const migration = read("drizzle/0006_concerned_post.sql");
-  assert.match(route, /enforceRequestLimit/);
-  assert.match(route, /agentic_budget_guard_unavailable/);
-  assert.match(route, /agentic_approval_storage_unavailable/);
-  assert.match(schema, /aiRateLimits/);
-  assert.match(migration, /CREATE TABLE `ai_rate_limits`/);
-});
 
 test("registration validates the ISO country and calling-code pair", () => {
   const auth = read("app/lib/site-user-auth.ts");

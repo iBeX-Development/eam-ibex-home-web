@@ -16,7 +16,6 @@ const adminSections = [
   { id: "navigation", permission: "navigation.manage", mn: "Толгой цэсний мэдээлэл", en: "Header menu content", src: "/admin/navigation?embedded=1" },
   { id: "implementers", permission: "implementers.manage", mn: "Төсөл хэрэгжүүлэгчид", en: "Project implementers", src: "" },
   { id: "pricing", permission: "pricing.manage", mn: "Үнэ ба багц", en: "Pricing", src: "/admin/pricing?embedded=1" },
-  { id: "ai", permission: "ai.manage", mn: "AI удирдлага", en: "AI management", src: "" },
   { id: "social", permission: "social.manage", mn: "Мэдээ ба контент", en: "News & content", src: "/admin/social?embedded=1" },
   { id: "accounts", permission: "accounts.manage", mn: "Вэб хэрэглэгчид", en: "Website users", src: "/admin/site-users?embedded=1" },
 ] as const;
@@ -26,24 +25,11 @@ const implementerAreas = [
   { id: "people", permission: "people.manage", mn: "Төслийн баг", en: "Project team", src: "/concept.html?admin=content&embeddedHub=1&section=people" },
 ] as const;
 
-const aiAreas = [
-  { id: "home-control", permission: "knowledge.manage", mn: "Home AI удирдлага", en: "Home AI control", src: "/admin/home-ai?embedded=1" },
-  { id: "home", permission: "knowledge.manage", mn: "Home AI мэдлэгийн сан", en: "Home AI knowledge", src: "/admin/assistant?embedded=1" },
-  { id: "marketing", permission: "marketing.manage", mn: "Marketing AI", en: "Marketing AI", src: "/admin/marketing-ai?embedded=1" },
-] as const;
-
 const adminPermissions = new Set([
   "navigation.manage",
   "partners.manage",
   "people.manage",
   "pricing.manage",
-  "knowledge.manage",
-  "marketing.manage",
-  "marketing.settings",
-  "marketing.draft",
-  "marketing.approve",
-  "marketing.audit",
-  "ai.manage",
   "social.manage",
   "accounts.manage",
 ]);
@@ -62,7 +48,6 @@ export default function AdminPage() {
   const [lang, setLang] = useState<Lang>("mn");
   const [section, setSection] = useState<string>("implementers");
   const [implementerArea, setImplementerArea] = useState<string>("partners");
-  const [aiArea, setAiArea] = useState<string>("home-control");
   const [iframeDirty, setIframeDirty] = useState(false);
 
   useEffect(() => {
@@ -110,13 +95,6 @@ export default function AdminPage() {
     setSection(next);
   }
 
-  function changeAiArea(next: string) {
-    if (next === aiArea) return;
-    if (iframeDirty && !window.confirm(lang === "en" ? "Discard unsaved changes?" : "Хадгалаагүй өөрчлөлтийг цуцлах уу?")) return;
-    setIframeDirty(false);
-    setAiArea(next);
-  }
-
   function changeImplementerArea(next: string) {
     if (next === implementerArea) return;
     if (iframeDirty && !window.confirm(lang === "en" ? "Discard unsaved changes?" : "Хадгалаагүй өөрчлөлтийг цуцлах уу?")) return;
@@ -132,15 +110,12 @@ export default function AdminPage() {
     adminPermissions.has(permission),
   );
   const allowedSections = adminSections.filter((item) => {
-    if (item.id === "ai") return (user?.permissions || []).some(permission => permission === "knowledge.manage" || permission.startsWith("marketing."));
     if (item.id === "implementers") return (user?.permissions || []).some(permission => permission === "partners.manage" || permission === "people.manage");
     return (user?.permissions || []).includes(item.permission);
   });
   const activeSection = allowedSections.find((item) => item.id === section) || allowedSections[0];
   const allowedImplementerAreas = implementerAreas.filter((item) => (user?.permissions || []).includes(item.permission));
   const activeImplementerArea = allowedImplementerAreas.find((item) => item.id === implementerArea) || allowedImplementerAreas[0];
-  const allowedAiAreas = aiAreas.filter((item) => item.id === "marketing" ? (user?.permissions || []).some(permission => permission.startsWith("marketing.")) : (user?.permissions || []).includes(item.permission));
-  const activeAiArea = allowedAiAreas.find((item) => item.id === aiArea) || allowedAiAreas[0];
   const ui = lang === "en"
     ? { users: "Admin users", home: "Home", logout: "Log out", empty: "You do not have permission to manage a content area." }
     : { users: "Админ хэрэглэгчид", home: "Нүүр хуудас", logout: "Гарах", empty: "Танд удирдах хэсгийн эрх олгогдоогүй байна." };
@@ -164,11 +139,8 @@ export default function AdminPage() {
             </nav>
             <div id="admin-section-panel" className="admin-hub-content" role="tabpanel" aria-labelledby={activeSection ? `admin-tab-${activeSection.id}` : undefined}>
               {activeSection?.id === "implementers" && activeImplementerArea ? <div className="admin-subsection-workspace">
-                <nav className="ai-admin-tabs" role="tablist" aria-label={lang === "en" ? "Project implementer areas" : "Төсөл хэрэгжүүлэгчдийн хэсгүүд"}>{allowedImplementerAreas.map((item) => <button id={`admin-implementer-tab-${item.id}`} aria-controls="admin-implementer-panel" key={item.id} type="button" role="tab" aria-selected={item.id === activeImplementerArea.id} className={item.id === activeImplementerArea.id ? "active" : ""} onClick={() => changeImplementerArea(item.id)}>{lang === "en" ? item.en : item.mn}</button>)}</nav>
-                <iframe className="ai-admin-frame" id="admin-implementer-panel" role="tabpanel" aria-labelledby={`admin-implementer-tab-${activeImplementerArea.id}`} key={activeImplementerArea.id} src={activeImplementerArea.src} title={lang === "en" ? activeImplementerArea.en : activeImplementerArea.mn} />
-              </div> : activeSection?.id === "ai" && activeAiArea ? <div className="admin-ai-workspace">
-                <nav className="ai-admin-tabs" role="tablist" aria-label={lang === "en" ? "AI administration areas" : "AI удирдлагын хэсгүүд"}>{allowedAiAreas.map((item) => <button id={`admin-ai-tab-${item.id}`} aria-controls="admin-ai-panel" key={item.id} type="button" role="tab" aria-selected={item.id === activeAiArea.id} className={item.id === activeAiArea.id ? "active" : ""} onClick={() => changeAiArea(item.id)}>{lang === "en" ? item.en : item.mn}</button>)}</nav>
-                <iframe className="ai-admin-frame" id="admin-ai-panel" role="tabpanel" aria-labelledby={`admin-ai-tab-${activeAiArea.id}`} key={activeAiArea.id} src={activeAiArea.src} title={lang === "en" ? activeAiArea.en : activeAiArea.mn} />
+                <nav className="admin-subsection-tabs" role="tablist" aria-label={lang === "en" ? "Project implementer areas" : "Төсөл хэрэгжүүлэгчдийн хэсгүүд"}>{allowedImplementerAreas.map((item) => <button id={`admin-implementer-tab-${item.id}`} aria-controls="admin-implementer-panel" key={item.id} type="button" role="tab" aria-selected={item.id === activeImplementerArea.id} className={item.id === activeImplementerArea.id ? "active" : ""} onClick={() => changeImplementerArea(item.id)}>{lang === "en" ? item.en : item.mn}</button>)}</nav>
+                <iframe className="admin-subsection-frame" id="admin-implementer-panel" role="tabpanel" aria-labelledby={`admin-implementer-tab-${activeImplementerArea.id}`} key={activeImplementerArea.id} src={activeImplementerArea.src} title={lang === "en" ? activeImplementerArea.en : activeImplementerArea.mn} />
               </div> : activeSection ? <iframe key={activeSection.id} src={activeSection.src} title={lang === "en" ? activeSection.en : activeSection.mn} /> : null}
             </div>
           </>

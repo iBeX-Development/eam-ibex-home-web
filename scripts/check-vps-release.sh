@@ -22,7 +22,6 @@ if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; 
     -e 's/replace-with-a-long-random-password/test-only-password/' \
     -e 's/replace-with-a-long-random-minio-user/test-only-minio-user/' \
     -e 's/replace-with-a-long-random-minio-secret/test-only-minio-secret/' \
-    -e 's/replace-with-at-least-32-random-characters/0123456789abcdef0123456789abcdef/' \
     .env.vps.example > "$temp_env"
   docker compose --env-file "$temp_env" config --quiet
 else

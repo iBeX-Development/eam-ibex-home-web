@@ -1,6 +1,4 @@
-/* Version 82: approved Home AI, collaboration transition and footer refinements. */
-.assistant-head .assistant-head-copy > strong { font-size: 14px; font-weight: 750; }
-.assistant-head .assistant-head-copy > small { font-weight: 400; }
+/* Version 82: collaboration transition and footer refinements. */
 
 #ecosystem { --eco-flow-top: 120px; --eco-flow-distance: 86px; }
 #ecosystem::before {

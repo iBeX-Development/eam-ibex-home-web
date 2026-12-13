@@ -2,8 +2,12 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { startProdServer } from "vinext/server/prod-server";
-import { validateVpsEnvironment } from "./vps-env.mjs";
+import { isRetiredAiSetting, validateVpsEnvironment } from "./vps-env.mjs";
 import { SECURITY_HEADERS } from "./web-security.mjs";
+
+for (const name of Object.keys(process.env)) {
+  if (isRetiredAiSetting(name)) delete process.env[name];
+}
 
 process.env.NODE_ENV ??= "production";
 validateVpsEnvironment();

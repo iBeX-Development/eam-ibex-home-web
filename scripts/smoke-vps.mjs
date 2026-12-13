@@ -79,7 +79,44 @@ try {
     await response.arrayBuffer();
   }
 
-  console.log(`VPS smoke test passed: home/health=200, anonymous session=401, unconfigured readiness/previews=503, shared security headers present; cloudflare: URL scheme was not loaded.`);
+  const removedPages = [
+    "/account/home-ai",
+    "/admin/ai",
+    "/admin/assistant",
+    "/admin/home-ai",
+    "/admin/marketing-ai",
+    "/ai-lab",
+    "/assistant-widget.js",
+    "/assistant-widget.css",
+  ];
+  for (const path of removedPages) {
+    const response = await fetch(`${origin}${path}`, { signal: AbortSignal.timeout(2_000) });
+    assertStatus(response, 404, path);
+    await response.body?.cancel();
+  }
+
+  const removedActions = [
+    "/api/account/home-ai-history",
+    "/api/admin/assistant-knowledge",
+    "/api/admin/home-ai-control",
+    "/api/admin/home-ai-control/test",
+    "/api/admin/marketing-ai-control",
+    "/api/admin/marketing-ai-control/test",
+    "/api/admin/marketing-ai-drafts",
+    "/api/admin/marketing-ai-run",
+    "/api/admin/marketing-ai-workspace",
+    "/api/agentic/run",
+    "/api/assistant/chat",
+  ];
+  for (const path of removedActions) {
+    for (const method of ["GET", "POST"]) {
+      const response = await fetch(`${origin}${path}`, { method, signal: AbortSignal.timeout(2_000) });
+      assertStatus(response, 404, `${method} ${path}`);
+      await response.body?.cancel();
+    }
+  }
+
+  console.log("VPS smoke test passed: home, health, authentication, readiness, security headers, and removal of AI pages, assets and endpoints.");
 } finally {
   await stop();
 }

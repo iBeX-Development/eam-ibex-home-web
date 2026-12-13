@@ -45,17 +45,15 @@ test("header menu media uses restricted uploads and safe public rendering", () =
   assert.match(renderer, /rel="noopener noreferrer"/);
 });
 
-test("content and knowledge inputs receive server-side URL validation", () => {
+test("content inputs receive server-side URL validation", () => {
   const content = read("app/api/admin/content/route.ts");
-  const knowledge = read("app/api/admin/assistant-knowledge/route.ts");
   assert.match(content, /normalizePartners/);
   assert.match(content, /normalizePeople/);
-  assert.match(knowledge, /safeHttpsUrl/);
 });
 
 test("every audited administrator mutation has a same-origin guard", () => {
   const routes = [
-    "assistant-knowledge", "content", "login", "logout", "media", "navigation",
+    "content", "login", "logout", "media", "navigation",
     "packages", "payment-settings", "setup", "social-content", "users",
   ];
   for (const route of routes) {
@@ -75,7 +73,7 @@ test("login throttling and its migration remain part of the deployed schema", ()
 
 test("editable administrator surfaces warn before discarding local changes", () => {
   for (const path of [
-    "app/admin/navigation/page.tsx", "app/admin/assistant/page.tsx",
+    "app/admin/navigation/page.tsx",
     "app/admin/pricing/page.tsx", "app/admin/social/page.tsx", "public/concept.html",
   ]) assert.match(read(path), /beforeunload/, `${path} must preserve unsaved work`);
 });

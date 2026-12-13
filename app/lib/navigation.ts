@@ -84,7 +84,7 @@ export type NavigationConfig = {
   menus: NavigationMenu[];
 };
 
-export const NAVIGATION_MENU_IDS: HeaderMenuId[] = ["product", "solution", "industry", "ai", "intro"];
+export const NAVIGATION_MENU_IDS: HeaderMenuId[] = ["product", "solution", "industry", "intro"];
 export const NAVIGATION_LIMITS = { menus: 8, groups: 8, items: 20, image: 10, video: 5, pdf: 5 } as const;
 
 export const DEFAULT_ENVIRONMENTS: EnvironmentConfig[] = [
@@ -323,8 +323,8 @@ export const DEFAULT_NAVIGATION: NavigationConfig = {
             },
             {
               "id": "product-4-1",
-              "titleMn": "Datahub ба AI",
-              "titleEn": "Datahub & AI",
+              "titleMn": "Datahub",
+              "titleEn": "Datahub",
               "descriptionMn": "Техникийн өгөгдлийг засварын шийдвэрт ашиглах",
               "descriptionEn": "Use technical data for maintenance decisions",
               "icon": "data",
@@ -644,154 +644,6 @@ export const DEFAULT_NAVIGATION: NavigationConfig = {
       ]
     },
     {
-      "id": "ai",
-      "labelMn": "AI хөгжүүлэлт",
-      "labelEn": "AI Development",
-      "enabled": true,
-      "kickerMn": "AI ХӨГЖҮҮЛЭЛТ • ROADMAP",
-      "kickerEn": "AI DEVELOPMENT • ROADMAP",
-      "titleMn": "Өгөгдлөөс инженерийн хяналттай зөвлөмж рүү",
-      "titleEn": "From data to engineer-controlled recommendations",
-      "introMn": "Rule-based PdM-ээс Predictive болон Generative AI хүртэлх хөгжүүлэлтийн төлөвийг бодитоор ялган харуулна.",
-      "introEn": "Clearly distinguish implemented rule-based PdM from Pilot, R&D and future AI capabilities.",
-      "footerMn": "AI нь эрх бүхий инженерийн баталгаажуулалт, tenant тусгаарлалт болон тайлбарлах боломжид тулгуурлана.",
-      "footerEn": "AI depends on tenant isolation, explainability and authorized engineering review.",
-      "feature": {
-        "eyebrowMn": "AI ROADMAP",
-        "eyebrowEn": "AI ROADMAP",
-        "titleMn": "Өгөгдлөөс инженерийн хяналттай зөвлөмж рүү.",
-        "titleEn": "From data to engineer-controlled recommendations.",
-        "descriptionMn": "Хэрэгжсэн, туршилт, R&D болон ирээдүйн төлөв.",
-        "descriptionEn": "Implemented, Pilot, R&D and Future.",
-        "statMn": "4 ХӨГЖҮҮЛЭЛТИЙН ТӨЛӨВ",
-        "statEn": "4 DEVELOPMENT STATES",
-        "ctaMn": "AI roadmap харах →",
-        "ctaEn": "View AI roadmap →"
-      },
-      "groups": [
-        {
-          "id": "ai-0",
-          "titleMn": "01 • Хэрэгжсэн",
-          "titleEn": "01 • Implemented",
-          "enabled": true,
-          "items": [
-            {
-              "id": "ai-0-0",
-              "titleMn": "Datahub интеграц",
-              "titleEn": "Datahub Integration",
-              "descriptionMn": "IoT, GPS, PLC, SCADA өгөгдлийг хөрөнгөтэй холбох",
-              "descriptionEn": "Map IoT, GPS, PLC and SCADA data to assets",
-              "icon": "integration",
-              "href": "",
-              "openInNewTab": false,
-              "enabled": true
-            },
-            {
-              "id": "ai-0-1",
-              "titleMn": "Rule-based PdM",
-              "titleEn": "Rule-Based PdM",
-              "descriptionMn": "With Count / Without Count дүрмийн автоматжуулалт",
-              "descriptionEn": "With Count / Without Count automation",
-              "icon": "rules",
-              "href": "",
-              "openInNewTab": false,
-              "enabled": true
-            }
-          ]
-        },
-        {
-          "id": "ai-1",
-          "titleMn": "02 • Туршилт",
-          "titleEn": "02 • Pilot",
-          "enabled": true,
-          "items": [
-            {
-              "id": "ai-1-0",
-              "titleMn": "Үйлдвэрлэлийн өгөгдлийн пилот",
-              "titleEn": "Industrial Data Pilots",
-              "descriptionMn": "IoT gateway ба SmartGPS Violian",
-              "descriptionEn": "IoT gateway and SmartGPS Violian",
-              "icon": "pilot",
-              "href": "",
-              "openInNewTab": false,
-              "enabled": true
-            },
-            {
-              "id": "ai-1-1",
-              "titleMn": "Өгөгдөл–хөрөнгийн зураглал",
-              "titleEn": "Data-to-Asset Mapping",
-              "descriptionMn": "ID, нэгж, хугацаа ба холбоосыг баталгаажуулах",
-              "descriptionEn": "Validate IDs, units, time and relationships",
-              "icon": "mapping",
-              "href": "",
-              "openInNewTab": false,
-              "enabled": true
-            }
-          ]
-        },
-        {
-          "id": "ai-2",
-          "titleMn": "03 • Судалгаа, хөгжүүлэлт",
-          "titleEn": "03 • R&D",
-          "enabled": true,
-          "items": [
-            {
-              "id": "ai-2-0",
-              "titleMn": "Доголдлын хэв шинж илрүүлэх",
-              "titleEn": "Failure Pattern Detection",
-              "descriptionMn": "Түүхэн ба техникийн өгөгдлийн судалгаа",
-              "descriptionEn": "Research technical and historical data",
-              "icon": "pattern",
-              "href": "",
-              "openInNewTab": false,
-              "enabled": true
-            },
-            {
-              "id": "ai-2-1",
-              "titleMn": "Засварын хугацаа ба Монгол аргачлал",
-              "titleEn": "Timing & Mongolian Methods",
-              "descriptionMn": "Инженерийн арга, томьёог хамгаалалттай хөгжүүлэх",
-              "descriptionEn": "Develop protected engineering methods",
-              "icon": "method",
-              "href": "",
-              "openInNewTab": false,
-              "enabled": true
-            }
-          ]
-        },
-        {
-          "id": "ai-3",
-          "titleMn": "04 • Ирээдүйн төлөв",
-          "titleEn": "04 • Future",
-          "enabled": true,
-          "items": [
-            {
-              "id": "ai-3-0",
-              "titleMn": "Predictive AI ба хуваарийн оновчлол",
-              "titleEn": "Predictive AI & Scheduling",
-              "descriptionMn": "Эвдрэлийн магадлал, техникийн нөөц ба зөвлөмж",
-              "descriptionEn": "Failure probability, technical reserve and recommendations",
-              "icon": "predictive",
-              "href": "",
-              "openInNewTab": false,
-              "enabled": true
-            },
-            {
-              "id": "ai-3-1",
-              "titleMn": "Generative AI туслах",
-              "titleEn": "Generative AI Assistant",
-              "descriptionMn": "Гарын авлага, түүх ба инженерийн мэдлэгийн сан",
-              "descriptionEn": "Manuals, history and engineering knowledge",
-              "icon": "generative",
-              "href": "",
-              "openInNewTab": false,
-              "enabled": true
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "intro",
       "labelMn": "Танилцуулга",
       "labelEn": "Resources",
@@ -950,8 +802,8 @@ export const DEFAULT_NAVIGATION: NavigationConfig = {
               "id": "intro-3-2",
               "titleMn": "Судалгаа ба хөгжүүлэлт",
               "titleEn": "Research & Development",
-              "descriptionMn": "Судалгаа, пилот болон AI хөгжүүлэлт",
-              "descriptionEn": "Research, pilots and AI development",
+              "descriptionMn": "Инженерийн судалгаа, туршилт ба бүтээгдэхүүний хөгжүүлэлт",
+              "descriptionEn": "Engineering research, pilots and product development",
               "icon": "research",
               "href": "",
               "openInNewTab": false,
@@ -1068,9 +920,33 @@ function normalizeMedia(value: unknown, itemId: string): NavigationMedia[] {
   return rows;
 }
 
+function retiredNavigationLink(value: unknown) {
+  if (typeof value !== "string" || !value) return false;
+  try {
+    const url = new URL(value, "https://ibex.mn");
+    if (!["ibex.mn", "www.ibex.mn"].includes(url.hostname)) return false;
+    return /^\/(?:ai-lab|head-agent|account\/home-ai|admin\/(?:ai|assistant|home-ai|marketing-ai))(?:\/|$)/i.test(url.pathname)
+      || /^\/account\/?$/i.test(url.pathname)
+        && (url.searchParams.has("home_ai") || url.searchParams.get("tab") === "home-ai");
+  } catch {
+    return false;
+  }
+}
+
+function retiredNavigationMenu(menu: NavigationMenu) {
+  if (/^(?:ai|ai-development|home-ai|marketing-ai|head-agent)$/i.test(String(menu?.id))
+      || menu?.labelMn === "AI хөгжүүлэлт" || menu?.labelEn === "AI Development") return true;
+  const items = Array.isArray(menu?.groups)
+    ? menu.groups.flatMap((group) => Array.isArray(group?.items) ? group.items : [])
+    : [];
+  return items.length > 0 && items.every((item) => retiredNavigationLink(item?.href));
+}
+
 export function normalizeNavigation(value: unknown): NavigationConfig | null {
   if (!value || typeof value !== "object" || !Array.isArray((value as NavigationConfig).menus)) return null;
-  const incoming = (value as NavigationConfig).menus.slice(0, NAVIGATION_LIMITS.menus);
+  const incoming = (value as NavigationConfig).menus
+    .filter((menu) => !retiredNavigationMenu(menu))
+    .slice(0, NAVIGATION_LIMITS.menus);
   const seenMenus = new Set<string>();
   const menus = incoming.map((candidate, menuIndex) => {
     if (!candidate || typeof candidate !== "object") return null;
@@ -1085,15 +961,18 @@ export function normalizeNavigation(value: unknown): NavigationConfig | null {
           const groupId = uniqueNavigationId(group?.id, `${menuId}-group-${groupIndex + 1}`, seenGroups);
           const seenItems = new Set<string>();
           const items = Array.isArray(group?.items)
-            ? group.items.slice(0, NAVIGATION_LIMITS.items).map((item, itemIndex) => {
+            ? group.items.filter((item) => !retiredNavigationLink(item?.href))
+              .slice(0, NAVIGATION_LIMITS.items).map((item, itemIndex) => {
                 const fallbackItem = fallbackGroup?.items[itemIndex] || fallbackGroup?.items[0];
                 const itemId = uniqueNavigationId(item?.id, `${groupId}-item-${itemIndex + 1}`, seenItems);
                 return {
                   id: itemId,
-                  titleMn: text(item?.titleMn, fallbackItem?.titleMn || "Шинэ мэдээлэл", 140),
-                  titleEn: text(item?.titleEn, fallbackItem?.titleEn || "New item", 140),
-                  descriptionMn: text(item?.descriptionMn, fallbackItem?.descriptionMn || "", 260),
-                  descriptionEn: text(item?.descriptionEn, fallbackItem?.descriptionEn || "", 260),
+                  titleMn: text(item?.titleMn, fallbackItem?.titleMn || "Шинэ мэдээлэл", 140).replace(/^Datahub ба AI$/i, "Datahub"),
+                  titleEn: text(item?.titleEn, fallbackItem?.titleEn || "New item", 140).replace(/^Datahub & AI$/i, "Datahub"),
+                  descriptionMn: text(item?.descriptionMn, fallbackItem?.descriptionMn || "", 260)
+                    .replace("Судалгаа, пилот болон AI хөгжүүлэлт", "Инженерийн судалгаа, туршилт ба бүтээгдэхүүний хөгжүүлэлт"),
+                  descriptionEn: text(item?.descriptionEn, fallbackItem?.descriptionEn || "", 260)
+                    .replace("Research, pilots and AI development", "Engineering research, pilots and product development"),
                   icon: ICONS.has(item?.icon) ? item.icon : fallbackItem?.icon || "content",
                   href: safeHref(item?.href),
                   openInNewTab: item?.openInNewTab === true,

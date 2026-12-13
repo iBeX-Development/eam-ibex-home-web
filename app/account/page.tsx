@@ -6,7 +6,6 @@ import Link from "next/link";
 import { features } from "../../public/package-model.mjs";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { AccountAlert, AccountShell } from "../components/account-shell";
-import { HomeAiDrawer } from "../components/home-ai-drawer";
 import { useSiteLanguage } from "../lib/use-site-language";
 
 type AccountUser = {
@@ -161,9 +160,6 @@ export default function AccountPage() {
     const handle = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(handle);
   }, [load]);
-  const [homeAiOpen, setHomeAiOpen] = useState(
-    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("home_ai") === "1",
-  );
 
   function go(next: string) {
     setTab(next);
@@ -171,18 +167,6 @@ export default function AccountPage() {
     if (next === "overview") url.searchParams.delete("tab");
     else url.searchParams.set("tab", next);
     window.history.replaceState(null, "", `${url.pathname}${url.search}`);
-  }
-  function openHomeAi() {
-    const url = new URL(window.location.href);
-    url.searchParams.set("home_ai", "1");
-    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
-    setHomeAiOpen(true);
-  }
-  function closeHomeAi() {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("home_ai");
-    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
-    setHomeAiOpen(false);
   }
   async function logout() {
     await fetch("/api/account/logout", { method: "POST" });
@@ -337,8 +321,8 @@ export default function AccountPage() {
       kicker="MY iBEX"
       titleMn={data?.user.fullName || "Миний iBeX"}
       titleEn={data?.user.fullName || "My iBeX"}
-      introMn="Багц, урамшуулал, Home AI болон iBeX eAM ажлын орчинд нэвтрэх мэдээллээ эндээс удирдана."
-      introEn="Manage your plan, promotion, Home AI and access to the iBeX eAM workspace here."
+      introMn="Багц, урамшуулал болон iBeX eAM ажлын орчинд нэвтрэх мэдээллээ эндээс удирдана."
+      introEn="Manage your plan, promotion and access to the iBeX eAM workspace here."
     >
       {loading ? (
         <AccountAlert type="notice">
@@ -738,8 +722,8 @@ export default function AccountPage() {
                   <span>
                     {data.user.accountStatus === "active"
                       ? t(
-                          "Багц болон Home AI-д үргэлжлүүлж болно",
-                          "You can continue to plan and Home AI",
+                          "Багц сонгож үргэлжлүүлж болно",
+                          "You can continue to plan selection",
                         )
                       : t(
                           "Шаардлагатай баталгаажуулалт дууссаны дараа багц сонгоно",
@@ -769,7 +753,6 @@ export default function AccountPage() {
           ) : null}
         </>
       ) : null}
-      {data ? <HomeAiDrawer open={homeAiOpen} onOpen={openHomeAi} onClose={closeHomeAi} /> : null}
     </AccountShell>
   );
 }

@@ -19,14 +19,6 @@ test("version 69 recommends the lowest tier satisfying features, users and asset
   assert.equal(recommend(config, { menus: ["unknown-feature"], dashboards: [], users: 2, assets: 5 }).needsReview, true);
 });
 
-test("version 69 moves Home AI to an animated floating launcher", () => {
-  const page = read("app/account/page.tsx"), drawer = read("app/components/home-ai-drawer.tsx"), css = read("app/globals.css");
-  assert.doesNotMatch(page, /onClick=\{openHomeAi\}>Home AI/);
-  assert.match(drawer, /account-home-ai-launch/);
-  assert.match(drawer, /home-ai-drawer-layer\$\{open \? " is-open"/);
-  assert.match(css, /\.home-ai-drawer-layer\.is-open\{visibility:visible/);
-  assert.match(css, /\.home-ai-drawer-layer\.is-open \.home-ai-drawer\{transform:translateX\(0\)/);
-});
 
 test("version 69 limits the signed-in header menu to workspace access and sign out", () => {
   const concept = read("public/concept.html"), navigation = read("public/navigation-content.js");

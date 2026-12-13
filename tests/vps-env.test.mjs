@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateVpsEnvironment } from "../scripts/vps-env.mjs";
+import { isRetiredAiSetting, validateVpsEnvironment } from "../scripts/vps-env.mjs";
 
 const valid = {
   NODE_ENV: "production",
@@ -12,7 +12,6 @@ const valid = {
   S3_BUCKET: "ibex-media",
   S3_ACCESS_KEY_ID: "ibex-access",
   S3_SECRET_ACCESS_KEY: "a-long-random-storage-secret",
-  HOME_AI_ID_HASH_SALT: "0123456789abcdef0123456789abcdef",
 };
 
 test("VPS production environment requires infrastructure and proxy trust", () => {
@@ -38,16 +37,17 @@ test("VPS environment rejects placeholder and partial channel secrets", () => {
   );
 });
 
-test("VPS environment enforces isolated OpenAI project keys", () => {
-  assert.throws(
-    () =>
-      validateVpsEnvironment({
-        ...valid,
-        OPENAI_HOME_API_KEY: "same-key",
-        OPENAI_MARKETING_API_KEY: "same-key",
-      }),
-    /separate OpenAI project keys/,
-  );
+test("VPS filters retired AI settings and keeps application infrastructure settings", () => {
+  for (const setting of [
+    "OPENAI_HOME_API_KEY", "OPENAI_MARKETING_API_KEY", "OPENAI_INTELLIGENT_API_KEY",
+    "HOME_AI_ID_HASH_SALT", "CUSTOMER_AI_FAST_MODEL", "MARKETING_AI_MONTHLY_BUDGET_USD",
+    "INTELLIGENT_AI_MODEL", "AGENTIC_TENANT_ID", "ENABLE_AGENTIC_SHADOW",
+  ]) assert.equal(isRetiredAiSetting(setting), true, setting);
+  for (const setting of [
+    "DIRECTUS_ADMIN_ROLE_NAMES", "DIRECTUS_URL", "DATABASE_URL", "S3_BUCKET",
+    "TURNSTILE_SECRET_KEY", "RESEND_API_KEY", "SMS_PROVIDER_TOKEN", "VINEXT_TRUSTED_HOSTS",
+  ]) assert.equal(isRetiredAiSetting(setting), false, setting);
+  assert.deepEqual(validateVpsEnvironment(valid), { bypassed: false });
 });
 
 test("unconfigured startup bypass is limited to non-production smoke tests", () => {

@@ -14,15 +14,6 @@ test("version 68 keeps My Plan read-only and exposes its stored subscription sna
   assert.match(page, /Авсан урамшуулал/);
 });
 
-test("version 68 opens Home AI from My iBeX as a single-scroll right drawer", () => {
-  const page = read("app/account/page.tsx"), drawer = read("app/components/home-ai-drawer.tsx"), css = read("app/globals.css");
-  assert.match(page, /HomeAiDrawer open=\{homeAiOpen\}/);
-  assert.match(page, /function openHomeAi/);
-  assert.match(drawer, /role="dialog"/);
-  assert.match(css, /\.home-ai-drawer\{display:flex;flex-direction:column/);
-  assert.match(css, /\.home-ai-drawer-content\{display:grid[^}]*overflow-y:auto/);
-  assert.doesNotMatch(css, /\.home-ai-messages\{[^}]*overflow-y/);
-});
 
 test("the public header exposes a dedicated authenticated My iBeX link", () => {
   const navigation = read("public/navigation-content.js"), session = read("app/api/account/session/route.ts"), css = read("app/globals.css"), header = read("public/concept.html");

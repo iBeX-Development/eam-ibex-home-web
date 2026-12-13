@@ -4,10 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
 import { resetPasswordWithToken } from "../app/lib/account-token.ts";
-import { chatSessionId } from "../app/lib/chat-session-id.ts";
 import { monthEnd } from "../app/lib/calendar.ts";
-import { marketingDecisionFields } from "../app/lib/marketing-ai-workspace.ts";
-import { homeAiCustomerMessage, homeAiOpenAiMessage } from "../app/lib/home-ai-openai.ts";
 import { apiMessage } from "../app/lib/api-message.ts";
 
 function sqlite() {
@@ -73,30 +70,15 @@ test("calendar terms clamp month ends, leap days and preserve UTC time", () => {
   ]) assert.equal(monthEnd(new Date(start), months), expected);
 });
 
-test("channel checks and dry runs preserve the original approval provenance", () => {
-  const current = { approved_by: "approver", approved_at: "approved-time", published_at: null, archived_at: null };
-  for (const action of ["verify", "test"]) assert.deepEqual(marketingDecisionFields(current,"approved",action,"tester","now"), {
-    approvedBy: "approver", approvedAt: "approved-time", publishedAt: null, archivedAt: null,
-  });
-  assert.equal(marketingDecisionFields(current,"approved","approve","new-approver","now").approvedBy,"new-approver");
-  assert.equal(marketingDecisionFields(current,"draft","return_to_draft","tester","now").approvedBy,null);
-});
 
-test("customer errors are friendly in both languages while administrator diagnostics remain useful", () => {
-  for (const lang of ["mn","en"]) for (const code of ["OPENAI_AUTH_ERROR","PROMPT_NOT_FOUND","OUTPUT_INCOMPLETE","OPENAI_TIMEOUT"]) {
-    const text = homeAiCustomerMessage(lang, code);
-    assert.doesNotMatch(text, /OpenAI|API|key|token|JSON|prompt|server|production/i);
-    assert.ok(text.length > 30);
-  }
-  assert.match(homeAiOpenAiMessage("OPENAI_AUTH_ERROR","en"), /server secret/);
+test("account errors are localized and hide internal details", () => {
   assert.equal(apiMessage("Нэвтрэх мэдээлэл буруу байна.","en"), "The email or password is incorrect.");
   assert.doesNotMatch(apiMessage("Шинэ серверийн алдаа","en"), /[А-Яа-яӨөҮү]/);
   assert.doesNotMatch(apiMessage("SQL constraint database detail","en"), /SQL|constraint|database/);
 });
 
 const retentionSource = await readFile(new URL("../app/lib/data-retention.ts",import.meta.url),"utf8");
-const compiledRetention = ts.transpileModule(retentionSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
-  .replace('"./home-ai-control"',JSON.stringify(new URL("../app/lib/home-ai-control.ts",import.meta.url).href));
+const compiledRetention = ts.transpileModule(retentionSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
 const { runDataRetention } = await import(`data:text/javascript,${encodeURIComponent(compiledRetention)}`);
 
 function retentionDatabase() {
@@ -114,13 +96,13 @@ function retentionDatabase() {
   return db;
 }
 
-test("global retention removes inactive users' expired chat and due profile objects only", async () => {
+test("account retention removes due profiles and only their historical messages", async () => {
   const db = retentionDatabase(), deleted = [];
   try {
     const result = await runDataRetention({ DB: db, BUCKET: { delete: async key => deleted.push(key) } },new Date("2026-10-22T00:00:00Z"));
     assert.equal(result.purged,1); assert.deepEqual(deleted,["private/due.png"]);
     assert.deepEqual(db.sql.prepare("SELECT id FROM site_users").all().map(x=>x.id),["active"]);
-    assert.deepEqual(db.sql.prepare("SELECT user_id FROM customer_ai_messages").all().map(x=>x.user_id),["active"]);
+    assert.deepEqual(db.sql.prepare("SELECT user_id FROM customer_ai_messages").all().map(x=>x.user_id),["inactive","active"]);
     assert.equal(db.sql.prepare("SELECT COUNT(*) AS n FROM site_user_profile_images").get().n,1);
   } finally { db.sql.close(); }
 });
@@ -132,18 +114,4 @@ test("storage failure keeps the account and object pointer for a later cleanup r
     assert.equal(db.sql.prepare("SELECT COUNT(*) AS n FROM site_users WHERE id='due'").get().n,1);
     assert.equal(db.sql.prepare("SELECT object_key FROM site_user_profile_images WHERE user_id='due'").get().object_key,"private/due.png");
   } finally { db.sql.close(); }
-});
-
-test("anonymous Home AI requests are rejected before settings or paid model access", async () => {
-  const { default: worker } = await import(new URL("../dist/server/index.js",import.meta.url).href);
-  const response = await worker.fetch(new Request("http://localhost/api/assistant/chat", {
-    method:"POST",headers:{"Content-Type":"application/json","Origin":"http://localhost"},
-    body:JSON.stringify({message:"What is iBeX?",lang:"en",consent:true,sessionId:"anonymous-test-123456789",history:[]}),
-  }),{ ASSETS:{fetch:async()=>new Response(null,{status:404})} },{waitUntil(){},passThroughOnException(){}});
-  assert.equal(response.status,401); assert.equal((await response.json()).code,"AUTH_REQUIRED");
-});
-
-test("HTTP browser chat correlation does not require secure-context randomUUID", () => {
-  const random = { getRandomValues: array => { array.fill(7); return array; } };
-  assert.match(chatSessionId(random), /^account-[a-f0-9]{32}$/);
 });

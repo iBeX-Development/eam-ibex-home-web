@@ -10,7 +10,7 @@ type PermissionOption = { id: AdminPermission; label: string; labelEn: string; d
 
 const permissionGroups: Array<{ label: string; labelEn: string; options: PermissionOption[] }> = [
   { label: "Толгой цэсний мэдээлэл", labelEn: "Header menu content", options: [
-    { id: "navigation.manage", label: "Толгой цэсний мэдээлэл", labelEn: "Header menu content", detail: "Бүтээгдэхүүн, Шийдэл, Салбар, AI хөгжүүлэлт, Танилцуулга", detailEn: "Product, Solutions, Industries, AI Development and Resources" },
+    { id: "navigation.manage", label: "Толгой цэсний мэдээлэл", labelEn: "Header menu content", detail: "Бүтээгдэхүүн, Шийдэл, Салбар, Танилцуулга", detailEn: "Product, Solutions, Industries and Resources" },
   ] },
   { label: "Төсөл хэрэгжүүлэгчид", labelEn: "Project implementers", options: [
     { id: "partners.manage", label: "Хамтрагч байгууллагууд", labelEn: "Partner organizations", detail: "Байгууллагын мэдээлэл, лого, холбоос", detailEn: "Organization details, logo and links" },
@@ -18,14 +18,6 @@ const permissionGroups: Array<{ label: string; labelEn: string; options: Permiss
   ] },
   { label: "Үнэ ба багц", labelEn: "Pricing and packages", options: [
     { id: "pricing.manage", label: "Үнэ ба багц", labelEn: "Pricing and packages", detail: "Багц, үнэ, хэрэглэгч болон хөрөнгийн хязгаар", detailEn: "Package, price, user and asset limits" },
-  ] },
-  { label: "AI удирдлага", labelEn: "AI management", options: [
-    { id: "knowledge.manage", label: "Home AI удирдлага ба мэдлэгийн сан", labelEn: "Home AI control and knowledge", detail: "Ерөнхий AI мэдлэг, iBeX лавлагаа, төлөв, төсөв, лимит ба хувилбар", detailEn: "General AI knowledge, optional iBeX references, status, budget, limits and versions" },
-    { id: "marketing.manage", label: "Marketing AI · бүрэн эрх", labelEn: "Marketing AI · full access", detail: "Өмнөх хувилбарын бүрэн удирдлагын эрх; бүх Marketing AI хэсэгт хандана", detailEn: "Backward-compatible full access to every Marketing AI area" },
-    { id: "marketing.settings", label: "Marketing AI · тохиргоо", labelEn: "Marketing AI · settings", detail: "Model, prompt profile, тест, горим, төсөв ба лимит", detailEn: "Models, prompt profiles, tests, mode, budget and limits" },
-    { id: "marketing.draft", label: "Marketing AI · Draft", labelEn: "Marketing AI · drafts", detail: "Командын төвд Draft үүсгэж Review-д илгээх", detailEn: "Create drafts in the command center and submit them for review" },
-    { id: "marketing.approve", label: "Marketing AI · батлагч", labelEn: "Marketing AI · approver", detail: "Review төлөвтэй Draft-ийг батлах эсвэл татгалзах", detailEn: "Approve or reject drafts in review" },
-    { id: "marketing.audit", label: "Marketing AI · тайлан", labelEn: "Marketing AI · audit", detail: "Хэрэглээ, зардал, шийдвэр болон audit log харах", detailEn: "View usage, cost, decisions and the audit trail" },
   ] },
   { label: "Мэдээ ба контент", labelEn: "News and content", options: [
     { id: "social.manage", label: "Мэдээ ба контент", labelEn: "News and content", detail: "Facebook пост, Reel холбоос, зураг болон нийтлэх төлөв", detailEn: "Facebook posts, Reels, images and publication status" },

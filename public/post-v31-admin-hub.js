@@ -2,34 +2,30 @@
 
 window.__ibexV31AdminHub=true;
 
-const v31ExternalSections=new Set(['pricing','knowledge','social']);
-const v31SectionUrls={pricing:'/admin/pricing?embedded=1',knowledge:'/admin/assistant?embedded=1',social:'/admin/social?embedded=1'};
+const v31ExternalSections=new Set(['pricing','social']);
+const v31SectionUrls={pricing:'/admin/pricing?embedded=1',social:'/admin/social?embedded=1'};
 const v31SectionCopy={
   mn:{
     pricing:{tab:'ҮНЭ БА БАГЦ',title:'Үнэ ба төлбөр',sub:'Багцын шатлал, MNT үнэ, жилийн хөнгөлөлт болон банкны төлбөрийн холбоосыг удирдана.'},
-    knowledge:{tab:'AI МЭДЛЭГИЙН САН',title:'AI мэдлэгийн сан',sub:'Сайтын AI туслахын баталгаажсан эх сурвалж, төлөв болон хувилбарыг удирдана.'},
     social:{tab:'МЭДЭЭ БА КОНТЕНТ',title:'Мэдээ ба контент',sub:'Facebook пост, Reel, зураг болон нийтлэх төлөвийг эрхийн хүрээнд удирдана.'}
   },
   en:{
     pricing:{tab:'PRICING',title:'Pricing and payments',sub:'Manage package tiers, MNT prices, annual discounts and secure bank checkout links.'},
-    knowledge:{tab:'AI KNOWLEDGE',title:'AI knowledge base',sub:'Manage approved sources, governance status and versions for the website assistant.'},
     social:{tab:'NEWS & CONTENT',title:'News and content',sub:'Manage Facebook posts, Reels, images and publishing status within assigned access.'}
   }
 };
 
-Object.assign(adminPermissionBySection,{knowledge:'knowledge.manage',social:'social.manage'});
-contentAdminText.mn.tabs.knowledge=v31SectionCopy.mn.knowledge.tab;
+Object.assign(adminPermissionBySection,{social:'social.manage'});
 contentAdminText.mn.tabs.social=v31SectionCopy.mn.social.tab;
-contentAdminText.en.tabs.knowledge=v31SectionCopy.en.knowledge.tab;
 contentAdminText.en.tabs.social=v31SectionCopy.en.social.tab;
 
-for(const section of ['knowledge','social']){
+for(const section of v31ExternalSections){
   if(adminTabs.querySelector(`[data-admin-tab="${section}"]`))continue;
   const button=document.createElement('button');
   button.className='admin-tab';button.type='button';button.dataset.adminTab=section;
   button.textContent=v31SectionCopy.mn[section].tab;adminTabs.appendChild(button);
 }
-for(const section of ['partners','people','pricing','knowledge','social']){
+for(const section of ['partners','people','pricing','social']){
   const button=adminTabs.querySelector(`[data-admin-tab="${section}"]`);
   if(button)adminTabs.appendChild(button);
 }
@@ -64,7 +60,7 @@ collectCurrentAdmin=function(){
 
 openSiteAdmin=function(preferredSection){
   if(!adminPreview){window.parent.location.href='/admin/login';return;}
-  const allowedSections=['partners','people','pricing','knowledge','social'].filter(canAdminSection);
+  const allowedSections=['partners','people','pricing','social'].filter(canAdminSection);
   if(!allowedSections.length){window.parent.location.href='/admin';return;}
   adminSection=allowedSections.includes(preferredSection)?preferredSection:allowedSections[0];
   adminDraft=clonePlans(pricingPlans);
@@ -87,7 +83,7 @@ if(v31HubParams.get('admin')==='content'){
     if(!response.ok){window.parent.location.replace('/admin/login');return;}
     const payload=await response.json();
     adminPermissions=new Set(payload.user?.permissions||[]);
-    adminPreview=['partners','people','pricing','knowledge','social'].some(canAdminSection);
+    adminPreview=['partners','people','pricing','social'].some(canAdminSection);
     if(adminPreview)openSiteAdmin(v31HubParams.get('section'));else window.parent.location.replace('/admin');
   }).catch(()=>window.parent.location.replace('/admin/login'));
 }

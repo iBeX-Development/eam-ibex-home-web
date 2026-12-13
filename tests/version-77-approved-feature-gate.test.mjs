@@ -24,47 +24,8 @@ test("approved feature registry keeps every accepted release contract explicit",
   assert.ok(registry.features.every((feature) => feature.mustPreserve.length > 0));
 });
 
-test("Published Prompt is versioned, tested and shared by admin and production", () => {
-  const settings = read("app/lib/home-ai-control.ts");
-  const prompt = read("app/lib/home-ai-prompt.ts");
-  const control = read("app/api/admin/home-ai-control/route.ts");
-  const testRoute = read("app/api/admin/home-ai-control/test/route.ts");
-  const chat = read("app/api/assistant/chat/route.ts");
-  const admin = read("app/admin/home-ai/page.tsx");
-  assert.match(settings, /publishedPromptTestedId/);
-  assert.match(settings, /publishedPromptIsTested/);
-  assert.match(prompt, /prompt: \{[\s\S]*id: settings\.publishedPromptId/);
-  assert.match(prompt, /version: settings\.publishedPromptVersion/);
-  assert.match(control, /settings\.promptMode === "published" && !publishedPromptIsTested\(settings\)/);
-  assert.match(testRoute, /publishedPromptTestedAt: new Date\(\)\.toISOString\(\)/);
-  assert.match(chat, /homeAiPromptRequest\(input\.settings, input\.lang\)/);
-  assert.match(admin, /OpenAI Published Prompt ID/);
-  assert.match(admin, /Prompt version/);
-});
 
-test("incomplete structured output and prompt errors remain explicit", () => {
-  const errors = read("app/lib/home-ai-openai.ts");
-  assert.match(errors, /payload\.status === "incomplete"/);
-  assert.match(errors, /invalid_or_truncated_json/);
-  for (const code of ["PROMPT_NOT_FOUND", "PROMPT_VERSION_INVALID", "OUTPUT_INCOMPLETE", "OPENAI_TIMEOUT"])
-    assert.match(errors, new RegExp(`"${code}"`));
-});
 
-test("structured-output parser rejects the exact truncated JSON failure mode", async () => {
-  const { HomeAiOpenAiError, parseHomeAiStructuredOutput } = await import("../app/lib/home-ai-openai.ts");
-  assert.throws(
-    () => parseHomeAiStructuredOutput({ status: "incomplete", incomplete_details: { reason: "max_output_tokens" }, output_text: '{"answer":"тасарсан' }),
-    (error) => error instanceof HomeAiOpenAiError && error.code === "OUTPUT_INCOMPLETE",
-  );
-  assert.throws(
-    () => parseHomeAiStructuredOutput({ status: "completed", output_text: '{"answer":"unterminated' }),
-    (error) => error instanceof HomeAiOpenAiError && error.code === "OUTPUT_INCOMPLETE",
-  );
-  assert.deepEqual(
-    parseHomeAiStructuredOutput({ status: "completed", output_text: '{"answer":"ok"}' }),
-    { answer: "ok" },
-  );
-});
 
 test("all approved v76 administration contracts remain present", () => {
   const hub = read("app/admin/page.tsx");

@@ -31,12 +31,3 @@ test("mobile preferences cannot overwrite the parent site theme", () => {
   assert.doesNotMatch(script, /setItem\('ibex-theme',state\.theme\)/);
   assert.doesNotMatch(script, /fetch\(/);
 });
-
-test("version 59 AI controls remain in the integrated source", () => {
-  const homeAi = read("app/admin/home-ai/page.tsx");
-  const marketingAi = read("app/admin/marketing-ai/page.tsx");
-  const migration = read("drizzle/0007_steady_calypso.sql");
-  assert.match(homeAi, /Home AI/);
-  assert.match(marketingAi, /Marketing AI/);
-  assert.match(migration, /marketing_ai_rate_limits/);
-});

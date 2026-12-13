@@ -16,11 +16,9 @@ test("published offers remain visible while price calculation only uses their ac
   assert.match(page, /plan-duration-total/);
 });
 
-test("admin shell gives the working pane remaining height and Home AI can scroll internally", () => {
-  const style = read("app/globals.css"), homeAi = read("app/admin/home-ai/style.css");
+test("admin shell gives the working pane remaining height", () => {
+  const style = read("app/globals.css");
   assert.match(style, /Version 62: compact shared admin chrome/);
   assert.match(style, /\.admin-hub-page \{ grid-template-rows:auto minmax\(0,1fr\); padding:16px/);
   assert.match(style, /\.admin-hub-shell\.admin-hub-single > \.admin-hub-content \{ min-height:0; height:auto; \}/);
-  assert.match(style, /\.admin-ai-workspace > \.ai-admin-frame \{ flex:1 1 auto; min-height:0; height:auto;/);
-  assert.match(homeAi, /\.home-ai-control\.embedded\{box-sizing:border-box;min-height:100%;height:100%;overflow:auto;/);
 });

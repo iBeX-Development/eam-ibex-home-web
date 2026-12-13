@@ -13,13 +13,13 @@ function contentContext(){
  vm.runInContext(read('continuous-details.js').split('function renderContinuousDetail(')[0],context);
  return context;
 }
-test('all 49 approved content topics have distinct complete MN and EN articles',()=>{
+test('all 41 retained content topics have distinct complete MN and EN articles',()=>{
  const context=contentContext();
  const result=vm.runInContext(`Object.entries(headerMenus).filter(([key])=>key!=='environment').flatMap(([key,m])=>(m.groups||[]).flatMap((g,gi)=>g.items.map((item,ii)=>({id:key+'-'+gi+'-'+ii,article:detailArticles[key+'-'+gi+'-'+ii]}))))`,context);
- assert.equal(result.length,49);const seen=new Set();
+ assert.equal(result.length,41);const seen=new Set();
  for(const {id,article} of result){assert.ok(article,id);for(const lang of ['mn','en']){assert.ok(article[lang].length>=2,id);assert.ok(article[lang].join(' ').length>180,id);if(lang==='en')assert.doesNotMatch(article[lang].join(' '),/[А-Яа-яӨөҮү]/);}
  assert.ok(!seen.has(article.mn.join(' ')),id);seen.add(article.mn.join(' '));}
- assert.equal(vm.runInContext('Object.keys(detailArticles).length',context),49);
+ assert.equal(vm.runInContext('Object.keys(detailArticles).length',context),41);
  assert.doesNotMatch(read('detail-articles.js'),/addDetailGroup\('organization'/);
 });
 test('every detail is a continuous article without branching controls or dead media buttons',()=>{
@@ -37,7 +37,7 @@ test('every detail is a continuous article without branching controls or dead me
 test('known content boundaries remain explicit and topic changes stay within the current dialog',()=>{
  const c=contentContext();
  assert.match(vm.runInContext("detailArticles['product-2-0'].mn.join(' ')",c),/Direct, Completed/);
- assert.match(vm.runInContext("detailArticles['product-2-1'].mn.join(' ')",c),/Predictive AI/);
+ assert.match(vm.runInContext("detailArticles['product-2-1'].mn.join(' ')",c),/With Count[\s\S]*Without Count/);
  assert.match(vm.runInContext("detailArticles['intro-2-1'].mn.join(' ')",c),/туршилтын импорт/);
  assert.equal(vm.runInContext("detailArticles['intro-2-2']",c),undefined);
  assert.doesNotMatch(read('continuous-details.js'),/createElement\('select'\)|detailTopicSelect|fillDetailTopicSwitch/);

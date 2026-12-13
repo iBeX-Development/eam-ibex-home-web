@@ -57,13 +57,12 @@ test("pricing and social content controls are permission-gated admin surfaces", 
   assert.match(admin, /className="admin-hub-tabs"/);
   assert.match(admin, /allowedSections = adminSections\.filter/);
   assert.match(concept, /pricing:'pricing\.manage'/);
-  assert.match(hub, /knowledge:'knowledge\.manage'/);
   assert.match(hub, /social:'social\.manage'/);
   assert.match(payments, /hasAdminPermission\(user, "pricing\.manage"\)/);
   assert.match(social, /hasAdminPermission\(user,'social\.manage'\)/);
 });
 
-test("all five content areas share exactly one visible permission-aware tab row", () => {
+test("all four retained content areas share exactly one visible permission-aware tab row", () => {
   const admin = read("app/admin/page.tsx"),
     hub = read("public/post-v31-admin-hub.js"),
     concept = read("public/concept.html"),
@@ -71,7 +70,7 @@ test("all five content areas share exactly one visible permission-aware tab row"
   assert.equal((admin.match(/className="admin-hub-tabs"/g) || []).length, 1);
   assert.match(admin, /concept\.html\?admin=content&embeddedHub=1&section=partners/);
   assert.match(admin, /\/admin\/pricing\?embedded=1/);
-  assert.match(hub, /\['partners','people','pricing','knowledge','social'\]/);
+  assert.match(hub, /\['partners','people','pricing','social'\]/);
   assert.match(hub, /embeddedHub/);
   assert.match(style, /embedded-admin-hub \.admin-head/);
   assert.match(style, /embedded-admin-hub \.admin-tabs/);
@@ -117,23 +116,19 @@ test("version 35 centralizes appearance typography compact checkout and mobile b
 test("version 35 prevents hidden chrome regressions and stale pricing sources", () => {
   const concept = read("public/concept.html"),
     standard = read("public/design-system.css"),
-    assistant = read("public/assistant-widget.css"),
     layout = read("app/layout.tsx"),
     packages = read("public/package-admin.mjs");
   assert.match(standard, /\[hidden\]\s*\{\s*display:\s*none\s*!important/);
-  assert.ok(concept.indexOf("assistant-widget.css") < concept.indexOf("design-system.css"));
   assert.doesNotMatch(concept, /\$0|\$5|\$20|\$100/);
-  assert.doesNotMatch(assistant, /font-size:\s*(?:6\.5|7|7\.5|8|9|10)px/);
   assert.match(layout, /ibex-global-appearance/);
   assert.match(packages, /addEventListener\('storage',syncStoredAppearance\)/);
 });
 
-test("day-mode semantic colors and knowledge scroll use the audited contract", () => {
+test("day-mode semantic colors use the audited contract", () => {
   const standard = read("public/design-system.css"),
     globals = read("app/globals.css"),
     combined = `${standard}\n${globals}`.toLowerCase();
   for (const color of ["#176b46", "#4f3d5b", "#5f5665", "#e7f6ee", "#6f6575"])
     assert.match(combined, new RegExp(color));
   assert.match(globals, /button:disabled[\s\S]*opacity:\s*1\s*!important/);
-  assert.match(globals, /embedded-admin-page\.knowledge-page[\s\S]*overflow:\s*hidden\s*!important/);
 });

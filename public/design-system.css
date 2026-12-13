@@ -63,14 +63,6 @@ input::placeholder, textarea::placeholder { color: currentColor; font-weight: 40
 .admin-copy-pair .admin-field.wide { grid-column: auto; }
 .admin-close { cursor: pointer; }
 
-/* Website assistant uses the same readable type scale as the rest of the site. */
-.assistant-launch-copy strong, .assistant-head-copy strong { font-size: 13px; }
-.assistant-launch-copy small, .assistant-head-copy small, .assistant-safe { font-size: 11px; }
-.assistant-message { font-size: 13px; }
-.assistant-sources > span, .assistant-source strong, .assistant-suggestions button { font-size: 12px; }
-.assistant-source small, .assistant-footnote { font-size: 11px; }
-.assistant-form textarea { font-size: 14px !important; }
-
 /* Organization configurator keeps one readable system while its iBeX preview stays isolated. */
 .site-head > span, .eyebrow, .preview-label, .preview-note { font-size: 12px; }
 .field, .hint, .step-summary, .review, #progress { font-size: 13px; }
@@ -117,26 +109,6 @@ body.theme-day button:disabled, body.day button:disabled {
 body.theme-day input::placeholder, body.theme-day textarea::placeholder,
 body.day input::placeholder, body.day textarea::placeholder { color: #6f6575; opacity: 1; }
 
-/* Assistant day mode. */
-body.theme-day .assistant-launch, body.theme-day .assistant-panel {
-  color: var(--ibex-day-text);
-  border-color: var(--ibex-day-border);
-  background: linear-gradient(145deg, #fff, #f3eff7);
-}
-body.theme-day .assistant-head { border-color: var(--ibex-day-border); }
-body.theme-day .assistant-launch-copy small, body.theme-day .assistant-head-copy small,
-body.theme-day .assistant-sources > span, body.theme-day .assistant-source small,
-body.theme-day .assistant-footnote { color: var(--ibex-day-muted); }
-body.theme-day .assistant-message.bot, body.theme-day .assistant-source,
-body.theme-day .assistant-suggestions button {
-  color: var(--ibex-day-secondary);
-  border-color: var(--ibex-day-border);
-  background: var(--ibex-day-surface-soft);
-}
-body.theme-day .assistant-message.user { color: #174c32; background: var(--ibex-day-action-soft); }
-body.theme-day .assistant-form { border-color: var(--ibex-day-border); background: #f8f5fa; }
-body.theme-day .assistant-form textarea { color: var(--ibex-day-text); background: #fff; }
-
 /* Exactly one scroll owner per classic admin surface. */
 .embedded-admin-hub { overscroll-behavior: none; }
 .embedded-admin-hub .admin-panel { min-height: 0; }
@@ -145,7 +117,7 @@ body.theme-day .assistant-form textarea { color: var(--ibex-day-text); backgroun
 .admin-embedded-frame { min-height: 0; }
 
 @media (max-width: 680px) {
-  input, select, textarea, .assistant-form textarea { font-size: 16px !important; }
+  input, select, textarea { font-size: 16px !important; }
   .navitem > button, .login, .mega-head p, .detail-head p,
   .detail-body p, .continuous-article p { font-size: 14px; }
   .payment-methods { grid-template-columns: 1fr; }

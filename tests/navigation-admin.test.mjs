@@ -15,11 +15,11 @@ function defaultNavigation() {
   return JSON.parse(source.slice(start, end).replace("DEFAULT_ENVIRONMENTS", JSON.stringify(environments)));
 }
 
-test("the header administrator starts with the exact five existing menus", () => {
+test("the header administrator starts with the four retained menus", () => {
   const defaults = defaultNavigation();
   assert.equal(defaults.environmentVisible, true);
-  assert.deepEqual(defaults.menus.map((menu) => menu.id), ["product", "solution", "industry", "ai", "intro"]);
-  assert.deepEqual(defaults.menus.map((menu) => menu.labelMn), ["Бүтээгдэхүүн", "Шийдэл", "Салбар", "AI хөгжүүлэлт", "Танилцуулга"]);
+  assert.deepEqual(defaults.menus.map((menu) => menu.id), ["product", "solution", "industry", "intro"]);
+  assert.deepEqual(defaults.menus.map((menu) => menu.labelMn), ["Бүтээгдэхүүн", "Шийдэл", "Салбар", "Танилцуулга"]);
   assert.ok(defaults.menus.every((menu) => menu.groups.length && menu.groups.every((group) => group.items.length)));
   assert.ok(defaults.menus.every((menu) => menu.groups.flatMap((group) => group.items).every((item) => item.icon)));
   assert.doesNotMatch(JSON.stringify(defaults.menus), /Үнэ|Pricing|iBeX орчин|iBeX environment/);
@@ -41,14 +41,11 @@ test("the stored defaults match the currently rendered MN and EN content", () =>
   }
 });
 
-test("one admin hub tab contains five sub-tabs and preserves existing sections", () => {
+test("one admin hub tab contains four sub-tabs and preserves existing sections", () => {
   const hub = read("app/admin/page.tsx"), editor = read("app/admin/navigation/page.tsx"), css = read("app/post-v30-admin.css");
   assert.equal((hub.match(/id: "navigation"/g) || []).length, 1);
-  for (const id of ["product", "solution", "industry", "ai", "intro"]) assert.match(read("app/lib/navigation.ts"), new RegExp(`"${id}"`));
-  for (const existing of ["partners", "people", "pricing", "ai", "social"]) assert.match(hub, new RegExp(`id: "${existing}"`));
-  const aiHub = read("app/admin/ai/page.tsx");
-  assert.match(aiHub, /Home AI мэдлэгийн сан/);
-  assert.match(aiHub, /Маркетинг AI/);
+  for (const id of ["product", "solution", "industry", "intro"]) assert.match(read("app/lib/navigation.ts"), new RegExp(`"${id}"`));
+  for (const existing of ["partners", "people", "pricing", "social"]) assert.match(hub, new RegExp(`id: "${existing}"`));
   assert.match(editor, /Ноорог хадгалах/);
   assert.match(editor, /Нийтлэх/);
   assert.match(editor, /Урьдчилан харах/);

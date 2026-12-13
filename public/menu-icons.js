@@ -58,7 +58,6 @@ const ibexMenuIconAssignments={
   product:[['asset'],['request','inspection','work','mobile'],['calendar','condition','schedule'],['parts','warehouse','cost','contract'],['safety','data','report']],
   solution:[['downtime','calendarCheck'],['fieldWork','safety'],['stock','budget'],['signed','analytics']],
   industry:[['heavyEquipment','processing'],['production','equipmentCheck'],['power','network'],['fleet','facility']],
-  ai:[['integration','rules'],['pilot','mapping'],['pattern','method'],['predictive','generative']],
   intro:[['play','mobile','sparkles'],['flow','route'],['rocket','dataImport'],['social','event','research']]
 };
 

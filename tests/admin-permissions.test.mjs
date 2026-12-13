@@ -173,7 +173,7 @@ test("header navigation requires its own permission and publishes atomically", {
   const readResponse = await dispatch(allowed, adminRequest("/api/admin/navigation", "GET", {}));
   assert.equal(readResponse.status, 200);
   const navigation = (await readResponse.json()).draft;
-  assert.deepEqual(navigation.menus.map((menu) => menu.id), ["product", "solution", "industry", "ai", "intro"]);
+  assert.deepEqual(navigation.menus.map((menu) => menu.id), ["product", "solution", "industry", "intro"]);
   assert.equal(navigation.environmentVisible, true);
   navigation.environmentVisible = false;
 
@@ -218,7 +218,7 @@ test("header navigation accepts a complete custom menu and caps each gallery typ
   const response = await dispatch(database, adminRequest("/api/admin/navigation", "PUT", { action: "publish", navigation }));
   assert.equal(response.status, 200);
   const saved = await response.json(), item = saved.navigation.menus.at(-1).groups[0].items[0];
-  assert.equal(saved.navigation.menus.length, 6);
+  assert.equal(saved.navigation.menus.length, 5);
   assert.equal(item.bodyMn, "Монгол дэлгэрэнгүй агуулга");
   assert.equal(item.media.filter((row) => row.type === "image").length, 10);
   assert.equal(item.media.filter((row) => row.type === "video").length, 5);

@@ -10,9 +10,6 @@ test("all JSON mutation routes use bounded streaming readers", () => {
   const routeSources = [
     "app/api/account/register/route.ts",
     "app/api/admin/navigation/route.ts",
-    "app/api/admin/marketing-ai-run/route.ts",
-    "app/api/assistant/chat/route.ts",
-    "app/api/agentic/run/route.ts",
   ].map(read).join("\n");
   assert.doesNotMatch(routeSources, /request\.json\(|await request\.text\(/);
   assert.match(routeSources, /readJsonObject|readBoundedText/);
@@ -29,29 +26,13 @@ test("verification and legacy permissions fail closed", () => {
   assert.match(users, /provisioningAuthenticationConfigured/);
 });
 
-test("privileged writes and paid Marketing AI are atomic and reserved", () => {
-  const workspace = read("app/api/admin/marketing-ai-workspace/route.ts");
-  const drafts = read("app/api/admin/marketing-ai-drafts/route.ts");
-  const run = read("app/api/admin/marketing-ai-run/route.ts");
-  const migration = read("drizzle/0014_bent_starfox.sql");
-  assert.match(workspace, /marketing_ai_record_atomic_write_failed/);
-  assert.match(drafts, /marketing_ai_draft_atomic_write_failed/);
-  assert.match(run, /reserveBudget/);
-  assert.match(run, /status='settled'/);
-  assert.match(run, /marketing_ai_failure_audit_unavailable/);
-  assert.match(migration, /marketing_ai_budget_reservations/);
-});
 
-test("provisioning is idempotent and the shadow AI endpoint is private by default", () => {
+test("provisioning is idempotent", () => {
   const subscriptions = read("app/lib/home-subscriptions.ts");
   const migration = read("drizzle/0013_fair_pride.sql");
-  const agentic = read("app/api/agentic/run/route.ts");
   assert.match(subscriptions, /idempotencyKey = `payment:/);
   assert.match(subscriptions, /INSERT OR IGNORE INTO site_user_provisioning_outbox/);
   assert.match(migration, /idempotency_key/);
-  assert.match(agentic, /ENABLE_AGENTIC_SHADOW/);
-  assert.match(agentic, /getAdminSession/);
-  assert.match(agentic, /if \(!auditRecorded\).*503/);
 });
 
 test("web responses, social redirects and bootstrap controls preserve the hardened contract", () => {

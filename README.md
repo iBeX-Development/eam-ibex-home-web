@@ -1,18 +1,16 @@
 # iBeX Home Web
 
-iBeX product website, website accounts and subscriptions, signed-in Home AI, and administrator-only Marketing AI.
+iBeX product website, website accounts, subscriptions and administration.
 
 ## Supported deployments
 
 - Sites / Cloudflare: D1 and R2 bindings, `npm run build`.
 - Ubuntu / VPS: Node.js, PostgreSQL and S3-compatible storage, `npm run build:vps`; follow `docs/vps-migration/deployment-runbook.md`.
-- Run `npm run quality:vps` before a VPS release. A build or an unconfigured smoke test does not verify real database, email, SMS, payment or AI credentials.
+- Run `npm run quality:vps` before a VPS release. A build or an unconfigured smoke test does not verify real database, email, SMS, payment credentials.
 
 ## Application ownership
 
-`app/api/` owns authorization, validation, budget and persistence. `app/lib/` contains domain rules. `public/concept.html` and its ordered enhancement scripts render the public site; `app/account/` is the signed-in customer experience. Keep customer text bilingual and separate from administrator diagnostics. Read `RELEASE-GOVERNANCE.md` before changing accepted behavior.
-
-Home AI requires a website session and is available from My iBeX. It cannot perform external actions or read core tenant data. Marketing AI remains administrator-only with outbound delivery and spend execution locked.
+`app/api/` owns authorization, validation and persistence. `app/lib/` contains domain rules. `public/concept.html` and its ordered enhancement scripts render the public site; `app/account/` is the signed-in customer experience. Keep customer text bilingual and separate from administrator diagnostics. Read `RELEASE-GOVERNANCE.md` before changing accepted behavior.
 
 ## Retention maintenance
 
@@ -41,71 +39,12 @@ Scripts that need writable project-scoped home, npm, XDG, and temporary paths us
 ## Included Shape
 
 - edit site code under `app/`
-- `app/chatgpt-auth.ts` provides optional dispatch-owned ChatGPT sign-in helpers
 - `.openai/hosting.json` declares optional Sites D1 and R2 bindings
 - `vite.config.ts` simulates declared bindings for local development
 - `db/index.ts` reads the D1 binding from the Cloudflare Worker environment
 - `db/schema.ts` and `db/schema.postgres.ts` define the application schemas
 - `examples/d1/` contains an optional D1 example surface
 - `drizzle.config.ts` supports local migration generation when needed
-
-## Workspace Auth Headers
-
-OpenAI workspace sites can read the current user's email from
-`oai-authenticated-user-email`.
-
-SIWC-authenticated workspace sites may also receive
-`oai-authenticated-user-full-name` when the user's SIWC profile has a non-empty
-`name` claim. The full-name value is percent-encoded UTF-8 and is accompanied by
-`oai-authenticated-user-full-name-encoding: percent-encoded-utf-8`.
-
-Treat the full name as optional and fall back to email when it is absent:
-
-```tsx
-import { headers } from "next/headers";
-
-export default async function Home() {
-  const requestHeaders = await headers();
-  const email = requestHeaders.get("oai-authenticated-user-email");
-  const encodedFullName = requestHeaders.get("oai-authenticated-user-full-name");
-  const fullName =
-    encodedFullName &&
-    requestHeaders.get("oai-authenticated-user-full-name-encoding") ===
-      "percent-encoded-utf-8"
-      ? decodeURIComponent(encodedFullName)
-      : null;
-
-  const displayName = fullName ?? email;
-  // ...
-}
-```
-
-## Optional Dispatch-Owned ChatGPT Sign-In
-
-Import the ready-to-use helpers from `app/chatgpt-auth.ts` when the site needs
-optional or required ChatGPT sign-in:
-
-- Use `getChatGPTUser()` for optional signed-in UI.
-- Use `requireChatGPTUser(returnTo)` for server-rendered pages that should send
-  anonymous visitors through Sign in with ChatGPT.
-- Use `chatGPTSignInPath(returnTo)` and `chatGPTSignOutPath(returnTo)` for
-  browser links or actions.
-- Pass a same-origin relative `returnTo` path for the destination after sign-in
-  or sign-out. The helper validates and safely encodes it.
-- Mark protected pages with `export const dynamic = "force-dynamic"` because
-  they depend on per-request identity headers.
-
-Dispatch owns `/signin-with-chatgpt`, `/signout-with-chatgpt`, `/callback`, the
-OAuth cookies, and identity header injection. Do not implement app routes for
-those reserved paths. Routes that do not import and call the helper remain
-anonymous-compatible.
-
-SIWC establishes identity only; it does not prove workspace membership. Use the
-Sites hosting platform's access policy controls for workspace-wide restrictions,
-or enforce explicit server-side membership or allowlist checks.
-
-Use SIWC for account pages, user-specific dashboards, saved records, and write
-actions tied to the current ChatGPT user. Leave public content anonymous.
 
 ## Diagnostic Commands
 
@@ -117,26 +56,9 @@ actions tied to the current ChatGPT user. Leave public content anonymous.
 - `npm run validate:artifact`: recheck an existing artifact's manifest and ESM `default.fetch` export
 - `npm run db:generate`: generate Drizzle migrations after schema changes
 
-## iBeX Home AI R1
+## V90 configuration
 
-The public Home AI is a customer assistant, not a marketing system or iBeX Hybrid
-Intelligent AI or the industrial System AI. Its server route reads only approved
-public website knowledge. Raw chat text is not written to D1; D1 stores hashed
-subjects, explicit AI-service consent, aggregate usage and privacy-safe audit
-metadata in the isolated `customer_ai_*` tables.
-
-Configure `OPENAI_HOME_API_KEY` and `HOME_AI_ID_HASH_SALT` as server-side Site
-secrets. Home AI control stores its mode, model routing, request limits,
-app-side cost guard and dynamic fair-share settings in D1. Marketing AI uses a
-different `OPENAI_MARKETING_API_KEY`; the industrial Intelligent AI uses
-`OPENAI_INTELLIGENT_API_KEY`. Also set an independent OpenAI project spend
-limit for every AI as the authoritative hard stop. Never put a real API key in
-source, a public repository or browser code.
-
-R1 does not send emails, publish social posts, launch campaigns or modify iBeX
-tenant data. Customer handoff is a visible proposal; outbound tools remain
-blocked until a separately approved release adds channel credentials, consent,
-administrator approval and delivery audit.
+The VPS example environment covers database, storage, email, SMS and verification. PM2 reload and the Node application exclude retired AI settings. Deployment applies only normal schema migrations. The V88 transfer archive remains intact, and the original restore tool is available at the V88 commit.
 
 Use build and validation commands for targeted diagnosis after a remote failure, not as part of the normal checkpoint path.
 

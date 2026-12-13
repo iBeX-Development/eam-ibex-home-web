@@ -1,5 +1,9 @@
 import { pathToFileURL } from "node:url";
 
+export function isRetiredAiSetting(name) {
+  return /^(?:OPENAI_|HOME_AI_|CUSTOMER_AI_|MARKETING_AI_|INTELLIGENT_AI_|AGENTIC_|ENABLE_AGENTIC_)/.test(name);
+}
+
 const placeholders = ["replace-me", "changeme", "example", "your-"];
 
 function required(environment, name) {
@@ -41,24 +45,10 @@ export function validateVpsEnvironment(environment = process.env) {
   required(environment, "S3_ACCESS_KEY_ID");
   required(environment, "S3_SECRET_ACCESS_KEY");
 
-  const identitySalt = required(environment, "HOME_AI_ID_HASH_SALT");
-  if (identitySalt.length < 32) {
-    throw new Error("HOME_AI_ID_HASH_SALT must contain at least 32 characters.");
-  }
-
   paired(environment, "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY");
   paired(environment, "SMS_PROVIDER_URL", "SMS_PROVIDER_TOKEN");
   if (environment.RESEND_API_KEY?.trim() && !environment.EMAIL_FROM?.trim()) {
     throw new Error("EMAIL_FROM is required when RESEND_API_KEY is configured.");
-  }
-
-  const openAiKeys = [
-    environment.OPENAI_HOME_API_KEY?.trim(),
-    environment.OPENAI_MARKETING_API_KEY?.trim(),
-    environment.OPENAI_INTELLIGENT_API_KEY?.trim(),
-  ].filter(Boolean);
-  if (new Set(openAiKeys).size !== openAiKeys.length) {
-    throw new Error("Home, Marketing and Intelligent AI must use separate OpenAI project keys.");
   }
 
   if (environment.NODE_ENV === "production") {

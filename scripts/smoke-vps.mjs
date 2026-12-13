@@ -79,6 +79,25 @@ try {
     await response.arrayBuffer();
   }
 
+  const vibration = await fetch(`${origin}/vibration`, {
+    redirect: "manual", signal: AbortSignal.timeout(2_000),
+  });
+  assertStatus(vibration, 307, "Vibration entry");
+  const location = new URL(vibration.headers.get("location"), origin);
+  if (location.href !== `${origin}/vibration/workspace.html`) {
+    throw new Error("Vibration entry does not open the same-origin workspace.");
+  }
+  const workspace = await fetch(location, { signal: AbortSignal.timeout(2_000) });
+  assertStatus(workspace, 200, "Vibration workspace");
+  if (!/src="\/vibration\/assets\/index-/.test(await workspace.text())) {
+    throw new Error("Vibration workspace is missing its built Vue assets.");
+  }
+  const guest = await fetch(`${origin}/vibration/api/account`, {
+    method: "POST", headers: { Origin: origin }, signal: AbortSignal.timeout(2_000),
+  });
+  assertStatus(guest, 401, "Vibration guest account");
+  await guest.body?.cancel();
+
   const removedPages = [
     "/account/home-ai",
     "/admin/ai",

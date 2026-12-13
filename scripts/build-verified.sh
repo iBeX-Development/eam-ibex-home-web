@@ -21,6 +21,8 @@ fi
 echo "Checking protected core connector geometry..."
 node --test "${SITES_PROJECT_ROOT}/tests/core-geometry-source.test.mjs"
 
+bash scripts/build-vibration.sh
+
 echo "Running bounded vinext build..."
 timeout \
   --signal=TERM \

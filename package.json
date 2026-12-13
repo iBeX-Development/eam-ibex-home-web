@@ -1,6 +1,6 @@
 {
   "name": "eam-ibex",
-  "version": "0.1.90",
+  "version": "0.1.91",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -21,7 +21,7 @@
     "quality:vps": "bash scripts/check-vps-release.sh",
     "baseline:v80": "bash scripts/check-v80-baseline.sh",
     "validate:artifact": "bash scripts/validate-artifact.sh",
-    "lint": "bash scripts/sites-env.sh -- eslint . --ignore-pattern dist --ignore-pattern .next",
+    "lint": "bash scripts/sites-env.sh -- eslint . --ignore-pattern dist --ignore-pattern .next --ignore-pattern public/vibration",
     "db:generate": "bash scripts/sites-env.sh -- drizzle-kit generate",
     "db:generate:vps": "drizzle-kit generate --config=drizzle-postgres.config.ts",
     "db:migrate:vps": "node scripts/migrate-postgres.mjs",

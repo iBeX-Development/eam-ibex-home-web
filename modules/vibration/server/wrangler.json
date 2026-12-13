@@ -1,0 +1,9 @@
+{
+  "name": "full-vibration-ai-sites",
+  "main": "index.js",
+  "compatibility_date": "2026-12-11",
+  "assets": {
+    "directory": "../client",
+    "binding": "ASSETS"
+  }
+}

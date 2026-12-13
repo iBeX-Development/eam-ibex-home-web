@@ -48,19 +48,19 @@ function createMoreItem(menus){
 function configuredEnvironments(config){return Array.isArray(config?.environments)?config.environments.filter(row=>row&&row.visible!==false):[]}
 function applyEnvironmentConfig(config){
   const rows=configuredEnvironments(config),toMenu=en=>({
-    k:en?'iBeX ENVIRONMENT • WEB + MOBILE':'iBeX ОРЧИН • ВЕБ + МОБАЙЛ',
+    k:en?'iBeX ENVIRONMENT':'iBeX ОРЧИН',
     t:en?'Choose your environment':'Ашиглах орчноо сонгоно уу',
     i:en?'Open an available iBeX environment based on its current operating status.':'Одоогийн ажиллагааны төлөвт тохирсон iBeX орчноо сонгоно.',
     foot:en?'Environment names, status and availability are maintained by the site administrator.':'Орчны нэр, төлөв болон харагдах байдлыг сайтын админ удирдана.',
-    groups:rows.map(row=>({t:en?(row.id==='web'?'Web environment':'Mobile environment'):(row.id==='web'?'Веб орчин':'Мобайл орчин'),items:[[
+    groups:rows.map(row=>({t:en?(row.id==='web'?'Web environment':row.id==='mobile'?'Mobile environment':'Vibration analysis'):(row.id==='web'?'Веб орчин':row.id==='mobile'?'Мобайл орчин':'Чичиргээний шинжилгээ'),items:[[
       en?row.nameEn:row.nameMn,
       en?row.descriptionEn:row.descriptionMn,
       {href:row.href||'',environmentTarget:row.id,status:row.status==='preview'?'preview':'active'}
     ]] })),
   });
   headerMenus.environment=toMenu(false);headerMenusEN.environment=toMenu(true);
-  menuExperience.mn.environment={e:'ОРЧНЫ СОНГОЛТ',t:'Веб болон мобайл орчин.',p:'Нэр, төлөв болон нэвтрэх боломж нь админ тохиргоотой уялдана.',s:`${rows.length} ОРЧИН`,c:''};
-  menuExperience.en.environment={e:'ENVIRONMENT CHOICE',t:'Web and mobile environments.',p:'Names, status and availability follow the published administrator settings.',s:`${rows.length} ENVIRONMENT${rows.length===1?'':'S'}`,c:''};
+  menuExperience.mn.environment={e:'ОРЧНЫ СОНГОЛТ',t:'iBeX системийн орчин.',p:'Нэр, төлөв болон нэвтрэх боломж нь админ тохиргоотой уялдана.',s:`${rows.length} ОРЧИН`,c:''};
+  menuExperience.en.environment={e:'ENVIRONMENT CHOICE',t:'iBeX environments.',p:'Names, status and availability follow the published administrator settings.',s:`${rows.length} ENVIRONMENT${rows.length===1?'':'S'}`,c:''};
 }
 
 function rebuildHeaderMenus(config){

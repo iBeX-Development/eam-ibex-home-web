@@ -4,6 +4,8 @@ set -euo pipefail
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root_dir"
 
+bash scripts/build-vibration.sh
+
 IBEX_RUNTIME=node vinext build
 cp scripts/vps-server.mjs dist/standalone/server.js
 cp scripts/vps-env.mjs dist/standalone/vps-env.mjs

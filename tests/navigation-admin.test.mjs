@@ -23,7 +23,7 @@ test("the header administrator starts with the four retained menus", () => {
   assert.ok(defaults.menus.every((menu) => menu.groups.length && menu.groups.every((group) => group.items.length)));
   assert.ok(defaults.menus.every((menu) => menu.groups.flatMap((group) => group.items).every((item) => item.icon)));
   assert.doesNotMatch(JSON.stringify(defaults.menus), /Үнэ|Pricing|iBeX орчин|iBeX environment/);
-  assert.deepEqual(defaults.environments.map((environment) => environment.id), ["web", "mobile"]);
+  assert.deepEqual(defaults.environments.map((environment) => environment.id), ["web", "mobile", "vibration"]);
 });
 
 test("the stored defaults match the currently rendered MN and EN content", () => {

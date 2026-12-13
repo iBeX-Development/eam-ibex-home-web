@@ -1,0 +1,32 @@
+{
+  "name": "full-vibration-ai-sites",
+  "version": "0.8.9",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prebuild": "node scripts/prepare-benchmark-artifact.mjs && node scripts/prepare-reference-data.mjs",
+    "pretest": "node scripts/prepare-benchmark-artifact.mjs && node scripts/prepare-reference-data.mjs",
+    "build": "vite build && node scripts/build-worker.mjs",
+    "dev": "vite --host 0.0.0.0",
+    "test": "node --test tests/*.test.mjs",
+    "research:local": "node research/local-server.mjs"
+  },
+  "dependencies": {
+    "@lucide/vue": "1.89.0",
+    "@noble/hashes": "2.0.1",
+    "@pdf-lib/fontkit": "1.1.1",
+    "fflate": "0.8.4",
+    "fft.js": "4.0.4",
+    "onnxruntime-web": "1.23.2",
+    "pdf-lib": "1.17.1",
+    "plotly.js-basic-dist-min": "3.7.0",
+    "saxes": "6.0.0",
+    "vue": "3.5.47",
+    "vue-router": "4.6.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.1",
+    "fake-indexeddb": "6.2.4",
+    "vite": "7.3.8"
+  }
+}

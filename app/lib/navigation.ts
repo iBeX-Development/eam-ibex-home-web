@@ -68,7 +68,7 @@ export type NavigationMenu = {
 export type EnvironmentStatus = "active" | "preview";
 
 export type EnvironmentConfig = {
-  id: "web" | "mobile";
+  id: "web" | "mobile" | "vibration";
   nameMn: string;
   nameEn: string;
   descriptionMn: string;
@@ -107,6 +107,16 @@ export const DEFAULT_ENVIRONMENTS: EnvironmentConfig[] = [
     status: "preview",
     visible: true,
     href: "/mobile",
+  },
+  {
+    id: "vibration",
+    nameMn: "Чичиргээний шинжилгээ",
+    nameEn: "Vibration Analysis",
+    descriptionMn: "Хэмжилт, спектрийн шинжилгээ ба тайлан",
+    descriptionEn: "Measurements, spectrum analysis and reports",
+    status: "preview",
+    visible: true,
+    href: "/vibration",
   },
 ];
 
@@ -873,7 +883,7 @@ function normalizeEnvironments(value: unknown): EnvironmentConfig[] {
       nameEn: text(incoming?.nameEn, fallback.nameEn, 100),
       descriptionMn: text(incoming?.descriptionMn, fallback.descriptionMn, 240),
       descriptionEn: text(incoming?.descriptionEn, fallback.descriptionEn, 240),
-      status: incoming?.status === "preview" ? "preview" : "active",
+      status: incoming?.status === "active" || incoming?.status === "preview" ? incoming.status : fallback.status,
       visible: incoming?.visible !== false,
       href: safeHref(incoming?.href) || fallback.href,
     };

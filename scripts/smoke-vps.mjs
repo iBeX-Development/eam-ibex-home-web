@@ -79,6 +79,17 @@ try {
     await response.arrayBuffer();
   }
 
+  const orbMedia = await fetch(`${origin}/brand-orb-planes.mp4`, {
+    headers: { Range: "bytes=0-511" },
+    signal: AbortSignal.timeout(2_000),
+  });
+  assertStatus(orbMedia, 206, "homepage orb byte range");
+  if (orbMedia.headers.get("content-type") !== "video/mp4"
+      || !orbMedia.headers.get("content-range")?.startsWith("bytes 0-511/")
+      || (await orbMedia.arrayBuffer()).byteLength !== 512) {
+    throw new Error("Homepage orb must return a correctly typed 512-byte MP4 range.");
+  }
+
   const vibration = await fetch(`${origin}/vibration`, {
     redirect: "manual", signal: AbortSignal.timeout(2_000),
   });

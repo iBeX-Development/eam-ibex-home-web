@@ -1,0 +1,739 @@
+{
+  "015d46f9794516d3522b40a574296c433e0212bab93e72c5f238405cec62a719": {
+    "dataset": "MAFAULDA",
+    "member": "imbalance/28.4672.csv"
+  },
+  "017a8546aef8658ebfd29902eb53c7c4f6f4f1b99e5b4c624dfc525f4584fb32": {
+    "dataset": "Ottawa",
+    "member": "O-B-2.mat",
+    "partition": "train",
+    "trial": "O-B-2"
+  },
+  "03a31fc01eb890855df38b5a6cff961d9de7eff2b55a0111136106f111ab76dc": {
+    "dataset": "KAIST",
+    "member": "rpm_outer_0.csv",
+    "role": "speed"
+  },
+  "092d09001fa48abd07c68e29949af78d9e128cbdb6df4ecf90ae985f793e62b9": {
+    "dataset": "KAIST",
+    "member": "rpm_normal_0.csv",
+    "role": "speed"
+  },
+  "099b7f3399d0ea81aedfab20667a9517059441c10f2a9d52130687cc9643e2c7": {
+    "dataset": "CWRU",
+    "member": "48000Hz/192.mat",
+    "partition": "calibration",
+    "sampleRate": 48000
+  },
+  "0d28d3d928eb14bb6fd3734791c080079d91ca3f5fb88a8e8befa95f19103538": {
+    "dataset": "Ottawa",
+    "member": "I-C-3.mat",
+    "partition": "calibration",
+    "trial": "I-C-3"
+  },
+  "1076e9254453a6293892d7ee040457f4dab8274e99b20e5b28666c3651d18bf2": {
+    "dataset": "KAIST",
+    "member": "normal_0_vibration_first_102400_rows.csv",
+    "role": "waveform"
+  },
+  "1417f07c7b71378d668aac3055f042b4ce64e375a4ca8b8dcd532e5641f2b80a": {
+    "dataset": "Ottawa",
+    "member": "O-C-2.mat",
+    "partition": "calibration",
+    "trial": "O-C-2"
+  },
+  "1467325c6d257bdbc1680370d73795ddaa23602f5065b24f79a8e293071fc038": {
+    "dataset": "Ottawa",
+    "member": "H-C-1.mat",
+    "partition": "calibration",
+    "trial": "H-C-1"
+  },
+  "16bf48babcf1c7ac224bc1a81cd9eafdb27e42d5cf559761907e067e8eeadf3c": {
+    "dataset": "CWRU",
+    "member": "baseline/97.mat",
+    "partition": "train",
+    "sampleRate": 48000
+  },
+  "16f1a7eadbd6703a7a1ab1a32f8d7b97b6b85c1b31b1e760c123a9e175d8ae63": {
+    "dataset": "CWRU",
+    "member": "48000Hz/202.mat",
+    "partition": "calibration",
+    "sampleRate": 48000
+  },
+  "1767194ad9c39e9832ddcc02457e2869500e47444fb4687735937ca6ee0266a0": {
+    "dataset": "Ottawa",
+    "member": "O-C-3.mat",
+    "partition": "calibration",
+    "trial": "O-C-3"
+  },
+  "1775db11999f268c6ccf04b3ee19857f90a3636f4a582f1abd9a627f991e72d4": {
+    "dataset": "CWRU",
+    "member": "48000Hz/112.mat",
+    "partition": "train",
+    "sampleRate": 48000
+  },
+  "18302e96425ad163db699da3a2ca63d8f6ef4dfc99172e97ab21a8a77a83ac17": {
+    "dataset": "CWRU",
+    "member": "48000Hz/175.mat",
+    "partition": "calibration",
+    "sampleRate": 48000
+  },
+  "18c09afd326c6fe4a1c3ac8fc7afdd0142bb2020cb5188eb3eed82544730549b": {
+    "dataset": "IMS",
+    "member": "2nd_test/2004.02.12.10.42.39"
+  },
+  "1baea7a5cc79f2e453d99579292cdeeda474c00855e862343b07c787d265c718": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_1/acc_00502.csv"
+  },
+  "1bc957aa570d2e35a436b6b8787675e0957a50be20a89adaf6bfb7b107d98ed0": {
+    "dataset": "IMS",
+    "member": "3rd_test/2004.03.04.09.32.46"
+  },
+  "1e3d65088782a29aa70004896db4b9836499dd12edd3c58fb496f4befca6f746": {
+    "dataset": "CWRU",
+    "member": "48000Hz/215.mat",
+    "partition": "validation",
+    "sampleRate": 48000
+  },
+  "20ee4afe608549d07af55b9860444003a5a3606a1124ee39ad135071c5438c78": {
+    "dataset": "IMS",
+    "member": "1st_test/2003.11.15.18.28.46"
+  },
+  "22ffb437f4d491df11abad868c998385f8c86a4ed5ad82c3e8755675d20b0a74": {
+    "dataset": "Ottawa",
+    "member": "I-A-3.mat",
+    "partition": "train",
+    "trial": "I-A-3"
+  },
+  "2607d0c291ed9a6138aed3eed7015e133f1cf866ac5cdf2251921f08d058f362": {
+    "dataset": "CWRU",
+    "member": "48000Hz/125.mat",
+    "partition": "train",
+    "sampleRate": 48000
+  },
+  "2a2fe2def877e7821cc64c3314459e7d3888af1cbe6efff4f02896fa538287ad": {
+    "dataset": "KAIST",
+    "member": "rpm_inner_0.csv",
+    "role": "speed"
+  },
+  "2c177cc27e773ef854e5638673249a150861ef2bd7a693e0cee8b5c7844815a8": {
+    "dataset": "Ottawa",
+    "member": "H-D-2.mat",
+    "partition": "validation",
+    "trial": "H-D-2"
+  },
+  "2d2d4c960926c24fdbe8748b20eda2627693fa21a4d6bcef0ce533ab36e752e2": {
+    "dataset": "IMS",
+    "member": "2nd_test/2004.02.19.06.02.39"
+  },
+  "2fc484d86ed53745207dd541e160a1d0d433adff511f3e7f49a53af79d09e6fb": {
+    "dataset": "Ottawa",
+    "member": "I-D-3.mat",
+    "partition": "validation",
+    "trial": "I-D-3"
+  },
+  "2fdf58eb7e11734eb69b9e2c62518ccb57908c3fe0a558dfb4d3ce8028399858": {
+    "dataset": "Ottawa",
+    "member": "O-D-2.mat",
+    "partition": "validation",
+    "trial": "O-D-2"
+  },
+  "31da2e765c3c78f91edae13108861fff283e6c23497e3f06cab0755b93ae757d": {
+    "dataset": "IMS",
+    "member": "1st_test/2003.10.22.12.09.13"
+  },
+  "33e98b8e7c0c324b8264b4a6425df451be1ee98b45517353a39b76634034c86d": {
+    "dataset": "IMS",
+    "member": "1st_test/2003.10.22.12.06.24"
+  },
+  "34489f7df58c2a857465bf2fd26a7ab296e9fd558c7485cef2dc229a847c6495": {
+    "dataset": "IMS",
+    "member": "3rd_test/2004.04.18.02.32.55"
+  },
+  "35a095307d0971477049b343a1b5981dde465a58fb7f233ad89b035068c1717d": {
+    "dataset": "CWRU",
+    "member": "12000Hz/130.mat"
+  },
+  "37e6612c05e65c415dcfa2ab27a3fda648a5863160fa898b884a14743044e045": {
+    "dataset": "CWRU",
+    "member": "baseline/98.mat",
+    "partition": "calibration",
+    "sampleRate": 48000
+  },
+  "37f259eebbc92afa8bd1b445d02af14e83608a48cd7a3cf5c323515ddc2d0f24": {
+    "dataset": "CWRU",
+    "member": "48000Hz/136.mat",
+    "partition": "train",
+    "sampleRate": 48000
+  },
+  "38ab920d5c92fd085949b877b9d1aac2251bf0ddc247ce1afac7df6b62df1c44": {
+    "dataset": "Ottawa",
+    "member": "I-A-2.mat",
+    "partition": "train",
+    "trial": "I-A-2"
+  },
+  "3946be312a5420186a40452eba16e447b7bbfe041a017c303c2239d47a5862cf": {
+    "dataset": "Ottawa",
+    "member": "O-D-3.mat",
+    "partition": "validation",
+    "trial": "O-D-3"
+  },
+  "3cad2848f4c96cde04fc06ca0f541ad663298ecb50eb7fc74e25b72ab29e1c5a": {
+    "dataset": "CWRU",
+    "member": "48000Hz/203.mat",
+    "partition": "calibration",
+    "sampleRate": 48000
+  },
+  "44d7aa6018442ca01c066f264cbb65c1f11a3cd159a8a421a040fbc8c5f75d84": {
+    "dataset": "IMS",
+    "member": "1st_test/2003.11.15.18.18.46"
+  },
+  "487cfb5a8e7c6256f33c805ea974befa3268ffbc0271366efcfd887235d694bc": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_2/acc_00502.csv"
+  },
+  "496a14c3caf62d28169ff2567e9aaf5c7913c03c648ad73651b410cd09316ea7": {
+    "dataset": "Ottawa",
+    "member": "I-A-1.mat",
+    "partition": "train",
+    "trial": "I-A-1"
+  },
+  "4b424d5f0aafde62633556cdc8d28eb59bbbb12126501e82a3aa2659fff85056": {
+    "dataset": "MAFAULDA",
+    "member": "underhang/13.312.csv"
+  },
+  "4b97e6b5361f45efb6951dc3b1aebcdb3b89cb69d0f96d6f5c297dd9f45eee75": {
+    "dataset": "CWRU",
+    "member": "baseline/99.mat",
+    "partition": "calibration",
+    "sampleRate": 48000
+  },
+  "4ba7dc55258359577a68f6de5c0ff6675776d2b2c30d691dd4d71640e34834af": {
+    "dataset": "CWRU",
+    "member": "48000Hz/239.mat",
+    "partition": "validation",
+    "sampleRate": 48000
+  },
+  "4f0e2d2ec8e25c971dd6ca92b2b84f0082ac165fbe2ddf17322823ad4776ec5e": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_2/acc_00002.csv"
+  },
+  "4fc20e3eeef375dc1a8ac577f04b4b0e0fa9e319ec51a61f7a02e756b0069499": {
+    "dataset": "CWRU",
+    "member": "48000Hz/229.mat",
+    "partition": "validation",
+    "sampleRate": 48000
+  },
+  "500492f1724631661eaafc199993276cb8f6c43d5cd233ae1291bbd824857a20": {
+    "dataset": "Ottawa",
+    "member": "O-B-3.mat",
+    "partition": "train",
+    "trial": "O-B-3"
+  },
+  "5057c5bcccec00c297458929742be38c9213981c3c00c070781ce364e49c275c": {
+    "dataset": "IMS",
+    "member": "3rd_test/2004.04.18.02.42.55"
+  },
+  "569c7b292018e7e88cf4b375b091433c7566b9503545188979e93f6428427247": {
+    "dataset": "CWRU",
+    "member": "48000Hz/176.mat",
+    "partition": "calibration",
+    "sampleRate": 48000
+  },
+  "5974da12daaf36de2706d4b770b7e5e22fd3a4100c106895a0bb1b85f327a5e4": {
+    "dataset": "Ottawa",
+    "member": "O-C-1.mat",
+    "partition": "calibration",
+    "trial": "O-C-1"
+  },
+  "5a0d7b8b455e0a212aeb2bc029cd22ba9153dee0c160db7c0c51d5dda4626788": {
+    "dataset": "KAIST",
+    "member": "outer_0_vibration_first_102400_rows.csv",
+    "role": "waveform"
+  },
+  "5a1c3ceec1f2b58af9e01051e425aa9d31dd018f58a8d31cda25bbdb1ac6dca9": {
+    "dataset": "CWRU",
+    "member": "48000Hz/135.mat",
+    "partition": "train",
+    "sampleRate": 48000
+  },
+  "5cffc5aa2b1e5cc65a97ebcfaa369b886ad8db8b8840e0e0095e97b8b9be4c16": {
+    "dataset": "CWRU",
+    "member": "48000Hz/177.mat",
+    "partition": "calibration",
+    "sampleRate": 48000
+  },
+  "62854313fcdd776ade6a5c4004cd9ec41492f076b7feb28796597b64554b2e0f": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_2/acc_00501.csv"
+  },
+  "6313970edcee71ef4bf8ad2b403e1638491090f96355a360a60db6217fa500eb": {
+    "dataset": "IMS",
+    "member": "2nd_test/2004.02.12.10.52.39"
+  },
+  "63209a4057f199beb42beedf5b4481987fdb3ac746c46777dd385d689bc481df": {
+    "dataset": "CWRU",
+    "member": "48000Hz/238.mat",
+    "partition": "validation",
+    "sampleRate": 48000
+  },
+  "668b7a9d5790e3c2585dd7b4dbaf8377e57338299787c44518a21df7070086c5": {
+    "dataset": "Ottawa",
+    "member": "H-D-1.mat",
+    "partition": "validation",
+    "trial": "H-D-1"
+  },
+  "6afb81f36a9efcdd370a52166d71c13cb42278c7de22752c81d4b2a22fa133f0": {
+    "dataset": "CWRU",
+    "member": "48000Hz/213.mat",
+    "partition": "validation",
+    "sampleRate": 48000
+  },
+  "6c27615a61f19f05f65cf2cc2aa4bca5bda051c9d93a708d0ee8baf5138834fa": {
+    "dataset": "CWRU",
+    "member": "48000Hz/201.mat",
+    "partition": "calibration",
+    "sampleRate": 48000
+  },
+  "6fc4f47fd35263d173c8c358d27011d9a283c25b03539cbf66f5cf36955a247d": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_2/acc_00003.csv"
+  },
+  "6fd84310f781e1ab54a9a746b8626c73a863f2b02cea4c86229ca2444cb20a9a": {
+    "dataset": "CWRU",
+    "member": "48000Hz/189.mat",
+    "partition": "calibration",
+    "sampleRate": 48000
+  },
+  "73a3d6c74a5bb5979145ee83f32e89e3d7ad5a1c2fe7272b8975d83f47724a67": {
+    "dataset": "Paderborn",
+    "member": "KA01/N15_M07_F04_KA01_8.mat"
+  },
+  "76aa247429de7d5e24eec969c8066552535abd5e48c632ee8f1bba14a690a4c8": {
+    "dataset": "IMS",
+    "member": "3rd_test/2004.03.26.20.01.57"
+  },
+  "773b59d4d7282352fd3369bb7d88238894aad27a7aae6b02034474cf1b881efb": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_1/acc_00003.csv"
+  },
+  "77fe9a63045174ffcda19c0ca967a81fb3e1e0be64672e1dc9c71646cea42b30": {
+    "dataset": "IMS",
+    "member": "1st_test/2003.10.22.12.14.13"
+  },
+  "7883f7b83beadc54b2f301767f9145ce07055707182fb0278fdf0a6bb53ce3cb": {
+    "dataset": "CWRU",
+    "member": "12000Hz/131.mat"
+  },
+  "7c4df92ab3c1012589395016ad315f770f4886ba719962a9f1b08963dc057b78": {
+    "dataset": "Ottawa",
+    "member": "I-D-2.mat",
+    "partition": "validation",
+    "trial": "I-D-2"
+  },
+  "7c4fa4a9babe8eba73b6cfe9f6c1005a2b2ddd54f53f63e4817f959e94c06db4": {
+    "dataset": "Ottawa",
+    "member": "H-B-3.mat",
+    "partition": "train",
+    "trial": "H-B-3"
+  },
+  "7c9563fb685fbaeb4f0f7564f2a2854ba28c33e0ce8e6901a4ad05e4ea6d6b40": {
+    "dataset": "Ottawa",
+    "member": "H-C-3.mat",
+    "partition": "calibration",
+    "trial": "H-C-3"
+  },
+  "7df090d2bc9c62ef0b2881d7d19f5a6312a013b740491b4eddefba7851d21f88": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_1/acc_00101.csv"
+  },
+  "81a718584e48e116e5a237ff8fbe371f3cf26bc83944229c765ec10366254af4": {
+    "dataset": "MAFAULDA",
+    "member": "overhang/47.3088.csv"
+  },
+  "858a5122648da178991023e08f268826f6a6ed3ccf7150e53a89fb9ca27e46ec": {
+    "dataset": "Paderborn",
+    "member": "K001/N15_M07_F10_K001_20.mat"
+  },
+  "862faadcfe899b8b3c8f9b92dce65c0257ea93680efb54845718493f67a7fbe9": {
+    "dataset": "IMS",
+    "member": "3rd_test/2004.03.26.19.51.57"
+  },
+  "88719243f1b7dbe795c108acaf67ca0115c51517ac35a3fe3460eb07917b2a9a": {
+    "dataset": "CWRU",
+    "member": "48000Hz/124.mat",
+    "partition": "train",
+    "sampleRate": 48000
+  },
+  "88a5990cb541320e91505a1d72139e1993500ffe6e292a451011667f4138ca78": {
+    "dataset": "CWRU",
+    "member": "baseline/100.mat",
+    "partition": "validation",
+    "sampleRate": 48000
+  },
+  "8af0ba02375ad22ce4ab40291db85277096a49992a42a4c95a7e8595c648e7f1": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_1/acc_00002.csv"
+  },
+  "8bd90233c8c4ae24c45d29394ca432eeca609dc9cb8c4935ea0a07b229e1fab9": {
+    "dataset": "Ottawa",
+    "member": "O-B-1.mat",
+    "partition": "train",
+    "trial": "O-B-1"
+  },
+  "9242b17fe1c8e089ef12a20b33555fe1ae85f90c237b5fe7da8497efca516037": {
+    "dataset": "IMS",
+    "member": "2nd_test/2004.02.19.06.12.39"
+  },
+  "92f4e49aeef4cb2d093583d2e2632fc08f62f4ddc1e97a4b955a45611262d781": {
+    "dataset": "Ottawa",
+    "member": "I-B-2.mat",
+    "partition": "train",
+    "trial": "I-B-2"
+  },
+  "96c5f31a680604c548319b8c8a2bddf08cc8ca77037a45dac11aeb16bd90b3ec": {
+    "dataset": "IMS",
+    "member": "2nd_test/2004.02.15.20.42.39"
+  },
+  "993fed480dc7f5b9f24da8670f94a0bf15804e292de61e6590adb5773bf0b1a6": {
+    "dataset": "Ottawa",
+    "member": "H-B-2.mat",
+    "partition": "train",
+    "trial": "H-B-2"
+  },
+  "9e2bc579af6f4e6d9d26bf63b7ed84ecba7775740d56a3737cc8f04f73c22d1a": {
+    "dataset": "CWRU",
+    "member": "48000Hz/110.mat",
+    "partition": "train",
+    "sampleRate": 48000
+  },
+  "9f8b6a3f4b80ef479f8a522d4d04f150174de777b27e8bc5cc35c3f61c8dc187": {
+    "dataset": "Ottawa",
+    "member": "H-A-3.mat",
+    "partition": "train",
+    "trial": "H-A-3"
+  },
+  "a113089dac7969eaf3e2adc563aa724a523f5d7ef4b3dd957bdf111ac1d84257": {
+    "dataset": "Ottawa",
+    "member": "H-A-1.mat",
+    "partition": "train",
+    "trial": "H-A-1"
+  },
+  "a1932ec4bad2460238088ca523fdcec6498e562e91f86255863d3987d9fcd558": {
+    "dataset": "CWRU",
+    "member": "48000Hz/123.mat",
+    "partition": "train",
+    "sampleRate": 48000
+  },
+  "a252adc89b65cb51febf055d14945e740b9790ba345db4c58c317804b5582f60": {
+    "dataset": "Ottawa",
+    "member": "I-B-3.mat",
+    "partition": "train",
+    "trial": "I-B-3"
+  },
+  "a2e64a397a990efb91ba55252a84796f755bda3eb097c4b47cc0730a08dab309": {
+    "dataset": "CWRU",
+    "member": "48000Hz/111.mat",
+    "partition": "train",
+    "sampleRate": 48000
+  },
+  "a5fb0bf732d38f29048d384550393ddf6b69cd48f26da69326793a6711f87627": {
+    "dataset": "Paderborn",
+    "member": "KA01/N15_M07_F10_KA01_19.mat"
+  },
+  "a7364133ec61038b23c5b42884eb49e60274d0df06899105cea17fdbec2e9f1c": {
+    "dataset": "IMS",
+    "member": "3rd_test/2004.04.18.02.22.55"
+  },
+  "a81b621153e426aa32848be8157c42bcd81065a28ac7655a9a6597f3889fa3ef": {
+    "dataset": "CWRU",
+    "member": "48000Hz/137.mat",
+    "partition": "train",
+    "sampleRate": 48000
+  },
+  "a87c1c3f28a32901f745dacb69c0af86c54308ffd2006d86ced2c3646eca0e86": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_2/acc_00103.csv"
+  },
+  "a8fe29f358b7f9c140f38e0cd7fbafdd7441c44e30a5b704ecb9be64cbb841ed": {
+    "dataset": "CWRU",
+    "member": "48000Hz/214.mat",
+    "partition": "validation",
+    "sampleRate": 48000
+  },
+  "ae5fb00ce1eeefa5e21013197b186c0496f52820bdff00b385c58dfcb64a5b2f": {
+    "dataset": "CWRU",
+    "member": "48000Hz/190.mat",
+    "partition": "calibration",
+    "sampleRate": 48000
+  },
+  "ae9c81d42c8e6fe77148c2ae5470bfecee72ae35a2c632c00f4fb40e4ee164bd": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_1/acc_00103.csv"
+  },
+  "af9257068f271d10b57b3edaa866997abeadc0e6f7a093ba051d66171832b010": {
+    "dataset": "Ottawa",
+    "member": "H-C-2.mat",
+    "partition": "calibration",
+    "trial": "H-C-2"
+  },
+  "afa4568fcf3282327d06619c300f5634a8f14335c606a1d81232ad3d1af3786b": {
+    "dataset": "Paderborn",
+    "member": "KI04/N15_M07_F04_KI04_16.mat"
+  },
+  "b00628f8dd8d1d930af77fa465d1e5cdb385fe259489053f91f3680bda7f640e": {
+    "dataset": "CWRU",
+    "member": "12000Hz/118.mat"
+  },
+  "b18f408bd94ed6d11c758824fcfc887feb8d57be3f35c67e7fbdd7ec1d6b7883": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_1/acc_00102.csv"
+  },
+  "b43eeb67badeb129047ddd3658bf673815dc4bd445facb4217eb04653bb2e11d": {
+    "dataset": "CWRU",
+    "member": "48000Hz/138.mat",
+    "partition": "train",
+    "sampleRate": 48000
+  },
+  "b44dd1494f344841799d9988fbae7e59c3eb263c64547f48643552edac8aec84": {
+    "dataset": "Ottawa",
+    "member": "O-A-2.mat",
+    "partition": "train",
+    "trial": "O-A-2"
+  },
+  "b63bbae7f6e9e7a97b14584fe2645aae13cab7f8f6010643929f3e08c2216a24": {
+    "dataset": "IMS",
+    "member": "2nd_test/2004.02.19.06.22.39"
+  },
+  "b6d2d338c839e48ca2c16d8f16885bc7508ce7b5e5c90ead9738c4357c19cab8": {
+    "dataset": "Ottawa",
+    "member": "I-B-1.mat",
+    "partition": "train",
+    "trial": "I-B-1"
+  },
+  "b864e9574f66c0be37dd78bb03947764acd8b2179c063e7d5285ae180666ba4d": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_1/acc_00503.csv"
+  },
+  "bb39df077745821a3917e432ab1bc2f5d7c4e01a6e2338d1271b6994ec68dc7f": {
+    "dataset": "CWRU",
+    "member": "48000Hz/191.mat",
+    "partition": "calibration",
+    "sampleRate": 48000
+  },
+  "bbbe024d55d76554a087bbbed3974e36505cd67da6cd066c341c6d35ecb68b7a": {
+    "dataset": "IMS",
+    "member": "2nd_test/2004.02.12.10.32.39"
+  },
+  "bc72d9df7668219e004a0f711232b23ec0aed393eb9bd8f9f5483426f6b51330": {
+    "dataset": "CWRU",
+    "member": "12000Hz/119.mat"
+  },
+  "bf469660359b362e8fb6423b2cd167a054e9e8e4eefafc9c1ecdb497d3346273": {
+    "dataset": "MAFAULDA",
+    "member": "vertical-misalignment/61.8496.csv"
+  },
+  "c01694d39dde76d8a2a3cbb5ecedb64c2d0a47e4631d8f34c0aee7cfe4930e88": {
+    "dataset": "KAIST",
+    "member": "inner_0_vibration_first_102400_rows.csv",
+    "role": "waveform"
+  },
+  "c053ce37a9378e891c9d8818e3e1220dc38c778275a87fd72379b7c6720d82d1": {
+    "dataset": "Ottawa",
+    "member": "I-C-1.mat",
+    "partition": "calibration",
+    "trial": "I-C-1"
+  },
+  "c2bcf60945716c062da83fa411f6544ed867697474c7f0a8ab3130ef936924f3": {
+    "dataset": "IMS",
+    "member": "2nd_test/2004.02.15.20.32.39"
+  },
+  "c32bdb51290ccde19adca328b2c17944acabdcf4ee977ff7358892502795d1ab": {
+    "dataset": "Ottawa",
+    "member": "H-B-1.mat",
+    "partition": "train",
+    "trial": "H-B-1"
+  },
+  "c5c7aa64243ecd1428999aae4be29ba5d4de9235fee9731352c6cce7de604675": {
+    "dataset": "CWRU",
+    "member": "48000Hz/227.mat",
+    "partition": "validation",
+    "sampleRate": 48000
+  },
+  "c5d8b4db09880b660da88865fff0e81afef0f5ad68bdf0ad7b75c722ae3e7e1c": {
+    "dataset": "CWRU",
+    "member": "48000Hz/240.mat",
+    "partition": "validation",
+    "sampleRate": 48000
+  },
+  "c83b69d9d725bb53ff59eff2f43c7a29316a01f6f449db29036c0a4edc0054c3": {
+    "dataset": "Paderborn",
+    "member": "K001/N15_M07_F04_K001_4.mat"
+  },
+  "c88c1f6393b4e495fd132d360aefc40c3c398d60f3aa16ce18e6e07b40112cf7": {
+    "dataset": "IMS",
+    "member": "2nd_test/2004.02.15.20.22.39"
+  },
+  "c90d6bba4aea17ce228387e844b09d660e3a3dd16827c966a365d65e16c84c3f": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_1/acc_00001.csv"
+  },
+  "cab83e676e8ea0a1bc4a7ddc85111b6b6b8ae6fb038ad41ed5a62a3604762d8e": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_2/acc_00102.csv"
+  },
+  "cb64eed96d401837c25df63598b7d1a00868368e1ed503a8dcef1e5226ec9caa": {
+    "dataset": "CWRU",
+    "member": "48000Hz/241.mat",
+    "partition": "validation",
+    "sampleRate": 48000
+  },
+  "cbc125f25f0c6c1db6b2554a0ceb04f745b3cee83974373750d7fce1b6139bb7": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_2/acc_00001.csv"
+  },
+  "d025a56984f34baaa3d9dd9d944e582f22d1bb0744dfe5bcc8d5ad9cc97ca0d0": {
+    "dataset": "IMS",
+    "member": "1st_test/2003.11.25.23.39.56"
+  },
+  "d37dcd8f759b7699f6d66785f098d37a0a657db7fb356cc3cc6afca62f2dbe2f": {
+    "dataset": "IMS",
+    "member": "3rd_test/2004.03.26.19.41.57"
+  },
+  "daddef5f784879becdf8fefbe2453f11c3cfc8d061a2a671da2f546d1bb48460": {
+    "dataset": "CWRU",
+    "member": "48000Hz/109.mat",
+    "partition": "train",
+    "sampleRate": 48000
+  },
+  "dc86c9682ce280291d5256bb69b6ae5369938899069c68f0815202fe9bb38960": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_2/acc_00503.csv"
+  },
+  "dcce9be19f89f56dc2dda6928e982c6617a6c9d5b6262c7714c0a1fb9e568e86": {
+    "dataset": "Ottawa",
+    "member": "H-D-3.mat",
+    "partition": "validation",
+    "trial": "H-D-3"
+  },
+  "de2d86a88a34fc63a99f94beb28a5fa36b829b49ff216b36244b0815e853597d": {
+    "dataset": "MAFAULDA",
+    "member": "horizontal-misalignment/27.0336.csv"
+  },
+  "e20e4bfccf548d9f22e65443fb27b9695233d7328d28cbaa02d236b86f1a4fc1": {
+    "dataset": "Ottawa",
+    "member": "O-D-1.mat",
+    "partition": "validation",
+    "trial": "O-D-1"
+  },
+  "e268b2fa0479a9bfcf71db59f624304bbba4c30d5cf653d891a43cfe9b63024e": {
+    "dataset": "Ottawa",
+    "member": "Ottawa v1 ZIP",
+    "role": "archive"
+  },
+  "e409cc4b9f01fa545b11b6eea0fdaacf61b57b0d35b909e7b620f63713538244": {
+    "dataset": "Paderborn",
+    "member": "KI04/N15_M07_F10_KI04_13.mat"
+  },
+  "e569af9fe9c7acfa9ba072841b365ca33e8db4b7eb875ba07fa5a8b3c4aa1f6c": {
+    "dataset": "Ottawa",
+    "member": "O-A-3.mat",
+    "partition": "train",
+    "trial": "O-A-3"
+  },
+  "e5cec7cdd138e6cd1deb9ed8634e5aaa9bc1bd7094ddc075bff606580eb6e883": {
+    "dataset": "CWRU",
+    "member": "12000Hz/106.mat"
+  },
+  "ea819eb0404f76ccdbe6074463469bda8fbbe04b7c0c75cf1443d2b5ac3484f6": {
+    "dataset": "CWRU",
+    "member": "48000Hz/228.mat",
+    "partition": "validation",
+    "sampleRate": 48000
+  },
+  "ed59e44f35b61a4a5f530200d34bbe06b6e7024fc2948f23bdde8ed92c3bf401": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_1/acc_00501.csv"
+  },
+  "efb48d16848e667440a4fb208ae99237a8b6bdcbe8c6cbcd8ac7fdb719d66088": {
+    "dataset": "IMS",
+    "member": "1st_test/2003.11.15.18.08.46"
+  },
+  "f07716f39f8fb93ea73465e40dc415b0252eefcf5797591b079139ce66ff1040": {
+    "dataset": "Ottawa",
+    "member": "O-A-1.mat",
+    "partition": "train",
+    "trial": "O-A-1"
+  },
+  "f21b1a9ac4da9bdcff06f82ecf82599e92626e5ceab828c152691e6723f68521": {
+    "dataset": "IMS",
+    "member": "3rd_test/2004.03.04.09.27.46"
+  },
+  "f392129bf3b43360b964d4e5b3479d0797d1647af8359934b0f56b9abab4739a": {
+    "dataset": "CWRU",
+    "member": "48000Hz/122.mat",
+    "partition": "train",
+    "sampleRate": 48000
+  },
+  "f3b1736698a580c2ea44cce78045833a9e76476d9153da8af5275c2e30e38a10": {
+    "dataset": "CWRU",
+    "member": "48000Hz/204.mat",
+    "partition": "calibration",
+    "sampleRate": 48000
+  },
+  "f6b0b7412c169fb6acdc2a042157c7cd95fbde2b7c9eb8187e7588908aeaf636": {
+    "dataset": "MAFAULDA",
+    "member": "normal/28.8768.csv"
+  },
+  "f80b0ea04fd06b372a0eaec7c056543ea37e4bb4727a5b173d2a5bacd2aa9cab": {
+    "dataset": "CWRU",
+    "member": "12000Hz/105.mat"
+  },
+  "f9efd7926c867921ac4efe8f2d4ff8df3a1d798cbcde4e2e4c6da1e3e385bfde": {
+    "dataset": "IMS",
+    "member": "1st_test/2003.11.25.23.19.56"
+  },
+  "fb584ba8cdd3edcdec142117f773a38a0bb4aac67a8d58e578ec063b6de96892": {
+    "dataset": "Ottawa",
+    "member": "I-C-2.mat",
+    "partition": "calibration",
+    "trial": "I-C-2"
+  },
+  "fb5b067c04b4c8449cbdd4ac4e376d7eb0804b9203efcab513e42aaf2f6a2cf7": {
+    "dataset": "CWRU",
+    "member": "48000Hz/217.mat",
+    "partition": "validation",
+    "sampleRate": 48000
+  },
+  "fbf58ee461bce81af7f8c07f31ddc9b6ec7192d656e7d134fced0f080da665a9": {
+    "dataset": "IMS",
+    "member": "3rd_test/2004.03.04.09.42.46"
+  },
+  "fc78f08085760f2e17bcf7efe486b3a278e108093cd184acf278daecad6765e4": {
+    "dataset": "CWRU",
+    "member": "48000Hz/226.mat",
+    "partition": "validation",
+    "sampleRate": 48000
+  },
+  "fd6d3902ac31c40e624275cfc448798301d0b09bbab6d777333713b4e09b1023": {
+    "dataset": "IMS",
+    "member": "1st_test/2003.11.25.23.29.56"
+  },
+  "fd7eeec30039496bb59ecf37f1bd1738baa0f8154530e152c1efe8a64a7ff86c": {
+    "dataset": "Ottawa",
+    "member": "I-D-1.mat",
+    "partition": "validation",
+    "trial": "I-D-1"
+  },
+  "fe103e4777f0a8bc964d05079180de56c3ba0fdbaf492879deee9d5b7e547372": {
+    "dataset": "Ottawa",
+    "member": "H-A-2.mat",
+    "partition": "train",
+    "trial": "H-A-2"
+  },
+  "fe2d12aefcc35444c2571cdb7b63f2351d0246aaf5003c0717511fb56fa47bd1": {
+    "dataset": "FEMTO",
+    "member": "Bearing1_2/acc_00101.csv"
+  }
+}

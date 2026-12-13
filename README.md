@@ -8,6 +8,14 @@ iBeX product website, website accounts, subscriptions and administration.
 - Ubuntu / VPS: Node.js, PostgreSQL and S3-compatible storage, `npm run build:vps`; follow `docs/vps-migration/deployment-runbook.md`.
 - Run `npm run quality:vps` before a VPS release. A build or an unconfigured smoke test does not verify real database, email, SMS, payment credentials.
 
+## Vibration Analysis module
+
+The Home Web environment menu opens the Vibration Analysis Vue workspace at `/vibration`. The module source is based on Vibration Analysis v0.8.9, published Sites version 26 and commit `4b23af73ab5c03c9b0c755202e8d14784f71c68b`. Both Home Web build targets build its locked dependency set into `public/vibration/`.
+
+The shared runtime uses `vibration_*` tables for profiles, roles and AI settings. Raw measurements and analysis remain in the Vibration IndexedDB workspace. A Home Web owner can grant Vibration roles to signed-in Home Web members. An owner-private Sites preview can use `VIBRATION_SITES_OWNER_EMAIL` for its authenticated test owner.
+
+Vibration AI settings use `VIBRATION_AI_KEY_ENCRYPTION`, a base64-encoded 32-byte encryption key. Model access requires credentials configured inside the Vibration workspace. Run the module regression suite with `npm --prefix modules/vibration test`.
+
 ## Application ownership
 
 `app/api/` owns authorization, validation and persistence. `app/lib/` contains domain rules. `public/concept.html` and its ordered enhancement scripts render the public site; `app/account/` is the signed-in customer experience. Keep customer text bilingual and separate from administrator diagnostics. Read `RELEASE-GOVERNANCE.md` before changing accepted behavior.

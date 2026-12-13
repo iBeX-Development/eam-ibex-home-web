@@ -106,6 +106,13 @@
       "when": 1790209190533,
       "tag": "0014_bent_starfox",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1797148800000,
+      "tag": "0015_vibration_workspace",
+      "breakpoints": true
     }
   ]
 }

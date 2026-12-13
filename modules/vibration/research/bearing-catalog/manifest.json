@@ -1,0 +1,462 @@
+{
+  "format": "V47 bearing RPM reference coefficients",
+  "speed": {
+    "start": 700,
+    "step": 2,
+    "count": 601
+  },
+  "rows": 1073386,
+  "models": 1786,
+  "shards": [
+    {
+      "file": "shard-0.json",
+      "rowsSha256": "45983aecddec0a606443b8b76dd90a772737c9137c5775d74bc536fdd3ea6cc6",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-1.json",
+      "rowsSha256": "016992fae5d4a39fb45e839818497719d4ba4fbd09985136dc182dd273f742d9",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-2.json",
+      "rowsSha256": "42efcdc329c5a5dd36814f9a4b0c1bd9f40e183a9291d66a3453fceed92d4b25",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-3.json",
+      "rowsSha256": "b1bc779a52f23452087cf413464fdf37c4f45c0dcdbfa7829ae81b872462fc23",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-4.json",
+      "rowsSha256": "bb4163926a81dec4a37da8bc8de751101c06ed518a151e8c0c73c4a57992192d",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-5.json",
+      "rowsSha256": "81fb21d264412895076aaa161fc7ae80a20735033568a4259379985fadae2f9c",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-6.json",
+      "rowsSha256": "46d6767bfde88d3e9626fa7c1080aec2291cf949b3ce9afd8a8f19f3e2469efb",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-7.json",
+      "rowsSha256": "722822a9e3e16945e8eb147c92ded06a15b1362379749341f940a257044c6e20",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-8.json",
+      "rowsSha256": "0b381b1af7e7138355920dbc0c51fc769782fcfda41b1d831aae9c7199b312b6",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-9.json",
+      "rowsSha256": "f907d7db700dac680049a65126de7265ce5359499bb3c832f5d379c0e0f47e18",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-10.json",
+      "rowsSha256": "5aeb7d68a3d54f388d577c48b58f3551302519bbdf79ce418d07c6b0d646f392",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-11.json",
+      "rowsSha256": "f3cfc4abf269e6361bbd23fa2576d9acaf09af7af3fcdf3aa7cb0f398512131a",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-12.json",
+      "rowsSha256": "ce3af8468dde115f7fd0ab5dc6a164c4d39e2f58c7c53f471d51455736538c3a",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-13.json",
+      "rowsSha256": "f9452fa890722531b7ec276ea505ce9639da5f44c700c3b95bde8dea690c9487",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-14.json",
+      "rowsSha256": "667b40e38e789611c9a30620f87ab100821332c6b97b3fb8c9a1aad41d88bc82",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-15.json",
+      "rowsSha256": "b6b380484ab134b955c0879d0363092937a683c5544cacdcf7ed052c39159d80",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-16.json",
+      "rowsSha256": "08f1ef5cda3d15e85c3d8d0d5e0514d1c340c50e23b061ac41813ef118fdad3d",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-17.json",
+      "rowsSha256": "e0482693d09e41b92144f28e8925e97aaeb6dba38504345a9a16348f0d0db26f",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-18.json",
+      "rowsSha256": "cc9234d5be9804c0f61b6f7efd7be73fee7786875398d631554809c4ad67df91",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-19.json",
+      "rowsSha256": "20c54a548ac43e72f30cb03a4c98079f9c6e2e76f6e3d15142b8a03e38af1671",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-20.json",
+      "rowsSha256": "f7af153d671a2c67a23d5ecff5984cd0b420109c1f7b18d8c19c382157eeee39",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-21.json",
+      "rowsSha256": "c327451290aa3f934b16bf8fd1ecfcb250f0203f55aa93479eb2697c247854d8",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-22.json",
+      "rowsSha256": "74bd87883827495939a82fd56a3506bf95bcd76c453e4c4a7397027f819ef580",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-23.json",
+      "rowsSha256": "cd9dfda96019342ae94fc6222e182963585336c14cb5534b9af941d7a74c9712",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-24.json",
+      "rowsSha256": "d4d87fd97a8fb49da75584b4eed2cf8aca55acc93eab9210070749be9a07c3a4",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-25.json",
+      "rowsSha256": "0677918b9298a2ab4f9c7b9c121cea235c956418a964d38b56070608493eb416",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-26.json",
+      "rowsSha256": "7b45ef5f97003a0283336ed1227a93bdd9c444091687643161b6a925de7b65be",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-27.json",
+      "rowsSha256": "edd6495453030acb95847ce0a8c02d87784fe7daa36a59f1e6f9948562bb29fb",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-28.json",
+      "rowsSha256": "231387048fdb93e1809de192e0924e04688a6c5db8e80ae0acc113c3ad6dd404",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-29.json",
+      "rowsSha256": "acf9ef038244e62a46e7cea124cc267b73bd3480d64e9f7f6ef6b89a23d7e3d2",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-30.json",
+      "rowsSha256": "56897581473891b3a00094e55e3b078b3bdcb5d98db3a69947b459ffe4bd8fb0",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-31.json",
+      "rowsSha256": "d6428c3f76fc48b5530ee7440dbeca0e3ba810b0a8c0395e98153865d3e401b4",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-32.json",
+      "rowsSha256": "e71792021b838d45cc79f3af1eb2606908deb88770326286e86afd53a760e66a",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-33.json",
+      "rowsSha256": "a8a60287075b746e118cffb0a58f8f0f526188db6389f1d4d4c77455b3fa2ff4",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-34.json",
+      "rowsSha256": "184c0e51fad95986b0e86c25b6e0421df2760bc22579baa269984eb615b5ccc4",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-35.json",
+      "rowsSha256": "508312c8a0a81850966a7feb81bc217d3b2d7dd57192f037a1773a3175ad5439",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-36.json",
+      "rowsSha256": "5f449c589ad3a976dac188e2bbd31b3ce1473430af534a57da8f081cdbc96a32",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-37.json",
+      "rowsSha256": "272b46fb28ae09c9bf4aae59c9d64d73f4842ef3a198aabcd0e743721f3c5f8c",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-38.json",
+      "rowsSha256": "86015d911fea49fa127ea3466bf9d3e6c142dbe061fc6a77dd692d4e60444c2d",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-39.json",
+      "rowsSha256": "39d2f5615ceb555c4c9667f8edec6fb5644bd09cea5d18acf41d509744c17557",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-40.json",
+      "rowsSha256": "6591bf46ad44293d8a71c4aab546e7a3199f9fe3912a1d676388a5f7f631798a",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-41.json",
+      "rowsSha256": "276a07ed1ab0f7780ae64b95846fa9285a6b326eaa52a72abacdc783776a904e",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-42.json",
+      "rowsSha256": "eaf1057d56c0aa32a9ae5f688741ea3577dc3c735f285b48d2d5b815cfb8f4b0",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-43.json",
+      "rowsSha256": "21f650b01f3e22422546391ba2c98dcc88ff8d96bb2ea1c6b99584287d3f9184",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-44.json",
+      "rowsSha256": "026431419116d1acfc8f9ed3d9d936d14297f5bccf3ee28042ac8ff3d22491f1",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-45.json",
+      "rowsSha256": "4998f15469e362ab46dd8595dd069e6fb01a9fa0e72e8e42d73fa45ececfecf3",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-46.json",
+      "rowsSha256": "706d3090c010e3ea630ee98eaa26930fb50d3c400894954a8a4180ad6666e162",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-47.json",
+      "rowsSha256": "cfb452c6a550c2ff79f4ad964e5d28c36ac9c1356a9cb0afaa6bacfe55df6dc0",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-48.json",
+      "rowsSha256": "bdf54cb2640dcf95da73213f2cea96f8733a3ee047099ec4137822bddea5b925",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-49.json",
+      "rowsSha256": "db93ddc9da285bcc705a42777d75d9125d91a0f793bc3a53f709797ca7c1fddf",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-50.json",
+      "rowsSha256": "233845458b72ca68b54424c92f460d0f76c45f28442760088ac17bacfcc205cd",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-51.json",
+      "rowsSha256": "2a9ccb5d0b517914454e8096f47e922800ce2009b8d3fe307abd15e319cf4ac0",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-52.json",
+      "rowsSha256": "854db94088437dce991e0d0616bb8c57d6aaa829bb93a7dc0beaf291df0f9210",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-53.json",
+      "rowsSha256": "5f12d1602d14b6c373264b6dc1b82b3178dec59a7b17076df0e6d5113eb76176",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-54.json",
+      "rowsSha256": "70e80b6d222f4d89a615ca8b117de951d1aec693cc5b3f58a1241c1268e60a80",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-55.json",
+      "rowsSha256": "4f44033245aa054ccc4091cfe90855c1f7803884a649d8dde41744cacc50de15",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-56.json",
+      "rowsSha256": "ef7abf1c18763edd1078b9351970ec4585a8bcbdad68889280d76d42b188fec8",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-57.json",
+      "rowsSha256": "775d473132449b01833d32947a7897a51209503d68bd880dd633aa20ccf7b222",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-58.json",
+      "rowsSha256": "fb33aabfc151c87b04acdc90382e1532f1cd0a8130852e96be8b01dbf0838656",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-59.json",
+      "rowsSha256": "d0c978e19900d979fb44aeac107549939e0cb5e8a33e9c134368ccefc1e0c377",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-60.json",
+      "rowsSha256": "ad3feaaf8aa95650f2890c423d427e74d395fc161c87b5e54b8265a6abe9139a",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-61.json",
+      "rowsSha256": "c27475e3d9bd3e3769634efa79b8d007264d88fbd101b6dfac00b7d1f3ccf27d",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-62.json",
+      "rowsSha256": "67355a99c4c71d4dae89e9775f80bacfbcc440e2fbf0f25c5fbc541b743d0525",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-63.json",
+      "rowsSha256": "39f407980ab5ea87594738fc4cfaaa9fb8a75d744b44cd68cd087fdf8f130335",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-64.json",
+      "rowsSha256": "da133c5b184cdf98b27f61b46af7896f5c057d1b5555764b8737b47c44d80581",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-65.json",
+      "rowsSha256": "8f65fb81baf335bdb6ad77db85341a6e6f91873dd67c9720ffcfd9f5d7a45ef1",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-66.json",
+      "rowsSha256": "000134aec2f8a6c7a1fd776640316deb5b2a3c6f7f147006204db07cf0f3664d",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-67.json",
+      "rowsSha256": "23bb1410959afd46c445364f961d5bcf4373eb982e9156a21ccc66feeefefdba",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-68.json",
+      "rowsSha256": "68297627434f1807a4e3acc8cdb667d1df69e98ab5615aba34ec18a3cc036da0",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-69.json",
+      "rowsSha256": "38432babd283f716a53017e639ea9b7287d1cf07ef64c92adafa155158a9ce09",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-70.json",
+      "rowsSha256": "47af7326a3361b6278f0076d24d8157fabd03e871e384cb9a72f6eb3bfd3fa65",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-71.json",
+      "rowsSha256": "a67a3fbbaa07f34312c854eb6523ddcaa8caab8706d353d6dccf6f15588de5ad",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-72.json",
+      "rowsSha256": "eba2ea11063886a359c869730dc372b8c50d7783806d589ddec543bae4ef8603",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-73.json",
+      "rowsSha256": "6654fb9cbb8099156b2da3ea6152dbb131439963fdf2a36f5319c0aece54e624",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-74.json",
+      "rowsSha256": "c73de915837269a68f2d66cd90162c0ecc3b1a07d1c564b0e781405d82a1a0eb",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-75.json",
+      "rowsSha256": "17cee8c05926a10104c391f248e6c773396d46c7f6f2fbabad479c3ca953825a",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-76.json",
+      "rowsSha256": "a4037cc69a5631f7daf1de40c4c9e426aeca39bf214abbc7f0780e7104cb37ee",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-77.json",
+      "rowsSha256": "88a1dd2184b196d72b3cea6faaea13cb9548713b86e35cd8314ab807b7ee3819",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-78.json",
+      "rowsSha256": "de68f57b832cf0d6a6d3a929985e0aba599d854e66c045b6a01b9891bc537f15",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-79.json",
+      "rowsSha256": "ef59cb0b6b267098b0d85ccfd314d410d0286596b27e13ba8a730c0b791b4dad",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-80.json",
+      "rowsSha256": "9d3e7aaf9698b502be05463a206cbc4bffc11a8f953406b92a25c8422a37f2d5",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-81.json",
+      "rowsSha256": "54b08e5dbe0113494676bf7bfabb71b67fd0ad1f37bf57b98688a85f512dea8d",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-82.json",
+      "rowsSha256": "a3255946e7151aa96d835dafb3fd95f02fce1125f9452fe489d771076657d3fe",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-83.json",
+      "rowsSha256": "e10efd979a8e97ea3e1d3b216146ed39b20d31606da143dc95133a63aa87d8de",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-84.json",
+      "rowsSha256": "79318e331419c9238a08d326f7d04a3db2751296da01d2e964164cace7e8dd0a",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-85.json",
+      "rowsSha256": "5f530b0552cef80351e9184299aee5b00f8d1c07f1388a44fd8013871765bcb7",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-86.json",
+      "rowsSha256": "acfc7694dd7670e204caf7b0a4e661a8a38c2228f52c0d0b05f6703972d2130c",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-87.json",
+      "rowsSha256": "1076691ad26476ae345dd767fd00705eaf0c98b4d375f858d1b244117ff97299",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-88.json",
+      "rowsSha256": "440d62911a1ce1bb06da0153306ac1dda1f544e72959607d4ff283ca1e779aa9",
+      "modelCount": 20
+    },
+    {
+      "file": "shard-89.json",
+      "rowsSha256": "765bd4ff83e1c6a67efdae2b583de217b27537f96004814841c453e68e24f022",
+      "modelCount": 6
+    }
+  ]
+}

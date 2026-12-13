@@ -16,6 +16,7 @@ export default function LoginPage() {
 
   function returnTo() {
     const value = new URLSearchParams(window.location.search).get("return_to") || "/account";
+    if (/^\/vibration\/workspace\.html#\/(?![\/\\])[^\u0000-\u001f\u007f]*$/.test(value)) return value;
     return /^\/account(?:[/?].*)?$/.test(value) ? value : "/account";
   }
 

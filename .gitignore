@@ -41,3 +41,14 @@ next-env.d.ts
 /.sites-runtime/
 /outputs/
 /work/
+
+# Generated Vibration Analysis assets
+/public/vibration/
+/modules/vibration/node_modules/
+/modules/vibration/public/research/ottawa-v1/M07-f97f3bd5686ade61.onnx
+/modules/vibration/research/.reference-build-*/
+/modules/vibration/public/bearing-catalog/shard-*.bin
+/modules/vibration/public/research/cwru-48k-v1/features-14915d82cd6cda02.f32
+/modules/vibration/public/research/ottawa-v1/features-844ec64b72db25fb.f32
+/modules/vibration/public/research/ottawa-v1/sequence-ef624b828acdd7a1.f32
+/modules/vibration/public/samples/fft-reference.csv

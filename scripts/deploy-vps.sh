@@ -46,6 +46,23 @@ npm run build:vps
 echo "[deploy] applying PostgreSQL migrations"
 node --env-file=.env.vps scripts/migrate-postgres.mjs
 
+node --input-type=module <<'NODE'
+import { randomBytes } from 'node:crypto';
+import { appendFileSync, readFileSync, statSync } from 'node:fs';
+import { parseEnv } from 'node:util';
+
+const file = '.env.vps';
+const settings = parseEnv(readFileSync(file, 'utf8'));
+if (!settings.VIBRATION_AI_KEY_ENCRYPTION) {
+  if ((statSync(file).mode & 0o077) === 0) {
+    appendFileSync(file, '\nVIBRATION_AI_KEY_ENCRYPTION=' + randomBytes(32).toString('base64') + '\n');
+    console.log('[deploy] initialized Vibration credential encryption');
+  } else {
+    console.warn('[deploy] Vibration AI configuration is unavailable until a key is stored in the private environment file');
+  }
+}
+NODE
+
 echo "[deploy] reloading ${pm2_app}"
 PM2_APP="$pm2_app" node scripts/reload-vps.mjs
 pm2 save >/dev/null
@@ -53,13 +70,14 @@ pm2 save >/dev/null
 port="$(grep -E '^PORT=' .env.vps | tail -n1 | cut -d= -f2)"
 port="${port:-3000}"
 for attempt in $(seq 1 30); do
-  if curl -fsS -o /dev/null "http://127.0.0.1:${port}/api/ready"; then
+  if curl -fsS -o /dev/null "http://127.0.0.1:${port}/api/ready" \
+    && curl -fsS -o /dev/null "http://127.0.0.1:${port}/vibration/workspace.html"; then
     echo "[deploy] ready after ${attempt} check(s): ${current_commit:0:7} is live"
     exit 0
   fi
   sleep 2
 done
 
-echo "[deploy] /api/ready did not respond on port ${port}" >&2
+echo "[deploy] readiness or the Vibration shell did not respond on port ${port}" >&2
 pm2 logs "$pm2_app" --lines 50 --nostream >&2 || true
 exit 1

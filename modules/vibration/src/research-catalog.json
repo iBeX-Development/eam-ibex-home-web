@@ -1,0 +1,244 @@
+{
+  "datasets": [
+    {
+      "source": "CWRU",
+      "pinned_version": "48 kHz · v1",
+      "adapter": "cwru_mat",
+      "provider": "https://engineering.case.edu/bearingdatacenter/download-data-file",
+      "available_data": "48 kHz drive-end laboratory cohort",
+      "license_record": "Source rights review",
+      "release_condition": "Resolve the CWRU 98/99 channel overlap and group by specimen/session",
+      "release_condition_mn": "Суваг, давхцал ба бүлгийн хуваалтыг шалгана."
+    },
+    {
+      "source": "MAFAULDA",
+      "pinned_version": "provider snapshot",
+      "adapter": "mafaulda_csv",
+      "provider": "https://www02.smt.ufrj.br/~offshore/mfs/page_01.html",
+      "available_data": "6 selected measurements",
+      "license_record": "Source rights review",
+      "release_condition": "Confirm tachometer/timebase/units and independent trials",
+      "release_condition_mn": "Тахометр, цагийн суурь, нэгж ба бие даасан туршилтын бүлгийг баталгаажуулна."
+    },
+    {
+      "source": "Paderborn",
+      "pinned_version": "KAt provider snapshot",
+      "adapter": "paderborn_mat",
+      "provider": "https://mb.uni-paderborn.de/en/kat/research/bearing-datacenter",
+      "available_data": "6 selected measurements",
+      "license_record": "CC BY-NC 4.0",
+      "release_condition": "Align per-channel timebases and confirm allowed use",
+      "release_condition_mn": "Сувгийн цагийн суурь, биет холхивчийн бүлэг ба ашиглах эрхийг шалгана."
+    },
+    {
+      "source": "IMS",
+      "pinned_version": "NASA directory snapshot",
+      "adapter": "ims_series",
+      "provider": "https://data.nasa.gov/dataset/ims-bearings",
+      "available_data": "27 selected measurements",
+      "license_record": "Source and redistribution notice review",
+      "release_condition": "Acquire complete linked run-to-failure series",
+      "release_condition_mn": "Бүрэн насжилтын цуваа, холхивчийн холбоо ба эвдрэлийн төгсгөлийг шалгана."
+    },
+    {
+      "source": "FEMTO",
+      "pinned_version": "PRONOSTIA repository snapshot",
+      "adapter": "femto_csv",
+      "provider": "https://www.nasa.gov/intelligent-systems-division/discovery-and-systems-health/pcoe/pcoe-data-set-repository/",
+      "available_data": "18 selected measurements",
+      "license_record": "Source rights review",
+      "release_condition": "Acquire complete trajectories and verified endpoints",
+      "release_condition_mn": "Бүтэн насжилтын цуваа ба эвдрэлийн төгсгөлийн лавлагааг баталгаажуулна."
+    },
+    {
+      "source": "KAIST",
+      "pinned_version": "Subset1 v7",
+      "adapter": "kaist_v7_csv",
+      "provider": "https://doi.org/10.17632/vxkj334rzv.7",
+      "available_data": "3 excerpts of 102400 vibration rows and 3 complete RPM CSVs",
+      "license_record": "CC BY 4.0",
+      "release_condition": "Confirm shared trigger and sample-index relative timebase before physical Order Tracking",
+      "release_condition_mn": "Чичиргээ ба RPM-ийн хослол, цагийн тохирол, туршилтын бүлгийг баталгаажуулна."
+    },
+    {
+      "source": "Ottawa",
+      "pinned_version": "v1",
+      "adapter": "ottawa_v1_mat",
+      "provider": "https://doi.org/10.17632/v43hmbwxpm.1",
+      "available_data": "36 official MAT files in complete verified archive",
+      "license_record": "CC BY 4.0",
+      "release_condition": "Verify calibrated amplitude units, trials, and encoder pulses per revolution for physical Order Tracking",
+      "release_condition_mn": "Order Tracking-д амплитудын хувиргалт, туршилт ба энкодерын импульсийг шалгана."
+    }
+  ],
+  "models": [
+    {
+      "card": "M01",
+      "name": "XGBoost",
+      "group": "tabular",
+      "eligibility": {
+        "CWRU": "C",
+        "MAFAULDA": "C",
+        "Paderborn": "C",
+        "IMS": "T|R",
+        "FEMTO": "T|R",
+        "KAIST": "C?",
+        "Ottawa": "C"
+      }
+    },
+    {
+      "card": "M02",
+      "name": "LightGBM",
+      "group": "tabular",
+      "eligibility": {
+        "CWRU": "C",
+        "MAFAULDA": "C",
+        "Paderborn": "C",
+        "IMS": "T|R",
+        "FEMTO": "T|R",
+        "KAIST": "C?",
+        "Ottawa": "C"
+      }
+    },
+    {
+      "card": "M03",
+      "name": "Random Forest / Extra Trees",
+      "group": "tabular",
+      "eligibility": {
+        "CWRU": "C",
+        "MAFAULDA": "C",
+        "Paderborn": "C",
+        "IMS": "T|R?",
+        "FEMTO": "T|R?",
+        "KAIST": "C?",
+        "Ottawa": "C?"
+      }
+    },
+    {
+      "card": "M04",
+      "name": "WDCNN",
+      "group": "signal",
+      "eligibility": {
+        "CWRU": "C",
+        "MAFAULDA": "C",
+        "Paderborn": "C",
+        "IMS": "-",
+        "FEMTO": "-",
+        "KAIST": "C?",
+        "Ottawa": "C?"
+      }
+    },
+    {
+      "card": "M05",
+      "name": "1D-ResNet / Multi-Scale 1D-CNN",
+      "group": "signal",
+      "eligibility": {
+        "CWRU": "C",
+        "MAFAULDA": "C",
+        "Paderborn": "C",
+        "IMS": "-",
+        "FEMTO": "-",
+        "KAIST": "C?",
+        "Ottawa": "C?"
+      }
+    },
+    {
+      "card": "M06",
+      "name": "ResNet-18 / ResNet-34",
+      "group": "spectral",
+      "eligibility": {
+        "CWRU": "C",
+        "MAFAULDA": "C",
+        "Paderborn": "C",
+        "IMS": "T|R",
+        "FEMTO": "T|R",
+        "KAIST": "C?",
+        "Ottawa": "C"
+      }
+    },
+    {
+      "card": "M07",
+      "name": "EfficientNet-B0 / ConvNeXt-Tiny",
+      "group": "spectral",
+      "eligibility": {
+        "CWRU": "C",
+        "MAFAULDA": "C",
+        "Paderborn": "C",
+        "IMS": "T|R?",
+        "FEMTO": "T|R?",
+        "KAIST": "C?",
+        "Ottawa": "C"
+      }
+    },
+    {
+      "card": "M08",
+      "name": "ViT / CNN-Attention / optional Swin-Tiny",
+      "group": "spectral",
+      "eligibility": {
+        "CWRU": "C?",
+        "MAFAULDA": "C?",
+        "Paderborn": "C?",
+        "IMS": "-",
+        "FEMTO": "-",
+        "KAIST": "C?",
+        "Ottawa": "C?"
+      }
+    },
+    {
+      "card": "M09",
+      "name": "1D-CNN + BiGRU/BiLSTM",
+      "group": "sequence",
+      "eligibility": {
+        "CWRU": "-",
+        "MAFAULDA": "-",
+        "Paderborn": "-",
+        "IMS": "T|R",
+        "FEMTO": "T|R",
+        "KAIST": "C?",
+        "Ottawa": "C"
+      }
+    },
+    {
+      "card": "M10",
+      "name": "TFT / conditional Time-Series Transformer",
+      "group": "sequence",
+      "eligibility": {
+        "CWRU": "-",
+        "MAFAULDA": "-",
+        "Paderborn": "-",
+        "IMS": "T|R",
+        "FEMTO": "T|R",
+        "KAIST": "C?",
+        "Ottawa": "C?"
+      }
+    },
+    {
+      "card": "M11",
+      "name": "Autoencoder / VAE / Isolation Forest",
+      "group": "anomaly",
+      "eligibility": {
+        "CWRU": "A",
+        "MAFAULDA": "A",
+        "Paderborn": "A?",
+        "IMS": "A",
+        "FEMTO": "A",
+        "KAIST": "A?",
+        "Ottawa": "A?"
+      }
+    },
+    {
+      "card": "M12",
+      "name": "Soft Voting / Stacking",
+      "group": "anomaly",
+      "eligibility": {
+        "CWRU": "C?",
+        "MAFAULDA": "C?",
+        "Paderborn": "C?",
+        "IMS": "T|R|A?",
+        "FEMTO": "T|R|A?",
+        "KAIST": "C?",
+        "Ottawa": "C?"
+      }
+    }
+  ]
+}

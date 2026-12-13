@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 import { randomUUID } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
 import { join } from "node:path";
+import { pipeline } from "node:stream/promises";
 import { startProdServer } from "vinext/server/prod-server";
 import { isRetiredAiSetting, validateVpsEnvironment } from "./vps-env.mjs";
 import { SECURITY_HEADERS } from "./web-security.mjs";
@@ -29,11 +32,61 @@ const { server } = await startProdServer({
   outDir: join(import.meta.dirname, "dist"),
 });
 
+const orbMediaPath = "/brand-orb-planes.mp4";
+const orbMediaFile = new URL(`./public${orbMediaPath}`, import.meta.url);
+
+async function serveOrbMedia(request, response) {
+  const { size } = await stat(orbMediaFile);
+  let start = 0;
+  let end = size - 1;
+  response.setHeader("Content-Type", "video/mp4");
+  response.setHeader("Accept-Ranges", "bytes");
+  response.setHeader("Cache-Control", "public, max-age=3600");
+
+  // The runtime's generic static response has no byte-range support for MP4.
+  const bounds = request.method === "GET" && !request.headers["if-range"]
+    ? /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? "")
+    : null;
+  if (bounds && (bounds[1] || bounds[2])) {
+    if (bounds[1]) {
+      start = Number(bounds[1]);
+      if (bounds[2]) end = Math.min(Number(bounds[2]), end);
+    } else {
+      start = Math.max(0, size - Number(bounds[2]));
+    }
+    if (!Number.isSafeInteger(start) || start > end) {
+      response.setHeader("Content-Range", `bytes */${size}`);
+      response.writeHead(416).end();
+      return;
+    }
+    response.statusCode = 206;
+    response.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
+  }
+
+  response.setHeader("Content-Length", end - start + 1);
+  if (request.method === "HEAD") {
+    response.end();
+    return;
+  }
+  await pipeline(createReadStream(orbMediaFile, { start, end }), response);
+}
+
 // Cover static assets and early server errors that bypass the route proxy.
 const listeners = server.listeners("request");
 server.removeAllListeners("request");
 server.on("request", (request, response) => {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.setHeader(name, value);
+  if ((request.method === "GET" || request.method === "HEAD") && request.url?.split("?", 1)[0] === orbMediaPath) {
+    void serveOrbMedia(request, response).catch((error) => {
+      if (response.destroyed) return;
+      if (response.headersSent) return response.destroy(error);
+      response.removeHeader("Content-Length");
+      response.removeHeader("Content-Range");
+      response.setHeader("Cache-Control", "no-store");
+      response.writeHead(error.code === "ENOENT" ? 404 : 500).end();
+    });
+    return;
+  }
   for (const listener of listeners) listener.call(server, request, response);
 });
 

@@ -1,0 +1,46 @@
+.core .sphere {
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+  isolation: isolate;
+}
+
+.core .sphere::after,
+.core #coreParticles,
+.core .core-slogan,
+.core .grid-skin,
+.core .orbit,
+.core .ibex-word {
+  display: none;
+}
+
+.core .sphere::before {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 62% 31%, #311646 0%, #1d0d2d 42%, #0e0914 73%, #08070b 100%);
+  box-shadow: 0 0 44px #6f2dbd33, inset 0 0 24px #08070b;
+  pointer-events: none;
+}
+
+.theme-day .core .sphere::before {
+  box-shadow: 0 0 42px #6f2dbd3f, inset 0 0 24px #08070b;
+}
+
+.core .brand-orb {
+  position: absolute;
+  width: 145%;
+  height: auto;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse at center, #000 0% 62%, transparent 78%);
+  background: url("/brand-orb-poster.png") center / 100% 100% no-repeat;
+}
+
+.core .brand-orb.is-playing {
+  background: none;
+}

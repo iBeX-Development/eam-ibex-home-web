@@ -1,10 +1,11 @@
 {
   "policyVersion": 1,
-  "releaseCandidateVersion": 91,
+  "releaseCandidateVersion": 92,
   "developmentBaseline": { "siteVersion": 88, "commit": "246b0a35866523e7a186cc99a658b80a2c37c346" },
   "baseline": { "siteVersion": 77, "commit": "530d57a3b7ecdf4f1fab2bfb9b259619ee7a8116" },
   "features": [
-    { "id": "V91-VIBRATION-INTEGRATION", "mustPreserve": ["Home Web V90 layout and visual assets", "Vibration Analysis Vue routes under /vibration", "Vibration-specific profile and data boundary", "Home Web account authorization on self-hosted deployments"] },
+    { "id": "V92-CENTERED-HOME-CORE", "mustPreserve": ["centered pulsing and rotating purple sphere", "14 radial module buttons with inward-facing dots", "module detail interactions without connector lines"] },
+    { "id": "V91-VIBRATION-INTEGRATION", "mustPreserve": ["Home Web content, navigation and visual assets outside the approved V92 core changes", "Vibration Analysis Vue routes under /vibration", "Vibration-specific profile and data boundary", "Home Web account authorization on self-hosted deployments"] },
     { "id": "V55-HOME-AI-BOUNDARY", "retiredIn": 90, "mustPreserve": ["server-only OpenAI key", "store:false", "privacy and prompt-injection guards", "fair-share budget", "audit", "external actions blocked"] },
     { "id": "V59-AI-CONTROLS", "retiredIn": 90, "mustPreserve": ["Home AI control", "Home AI knowledge", "Marketing AI separation", "three isolated OpenAI keys"] },
     { "id": "V67-WEB-VERIFICATION-POLICY", "mustPreserve": ["system-wide email policy", "system-wide phone policy", "existing active users remain active"] },

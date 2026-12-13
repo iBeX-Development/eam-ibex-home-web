@@ -18,7 +18,7 @@ if [[ ! -x "${vinext}" ]]; then
   exit 69
 fi
 
-echo "Checking protected core connector geometry..."
+echo "Checking protected homepage core geometry..."
 node --test "${SITES_PROJECT_ROOT}/tests/core-geometry-source.test.mjs"
 
 bash scripts/build-vibration.sh

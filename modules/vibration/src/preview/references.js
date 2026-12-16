@@ -1,3 +1,4 @@
+import { withoutFields } from './metadata.js';
 import { assessmentScope } from './standard-assessment.js';
 import { bearingKey, readBearings } from './bearings.js';
 import { catalogueRows, isV47Bearing, referenceCsv, v47Bearing, v47BearingSummaries } from './catalogue-v47.js';
@@ -24,8 +25,8 @@ function url(value) {
 export async function referenceList(kind, status) {
   const local = (await list(kind)).filter(row => !status || row.status === status).sort(referenceOrder);
   if (kind !== 'bearings') return { items: local };
-  const items = local.map(({ rows, catalogue, ...entry }) => ({ ...entry, rowCount: rows.length,
-    speedMin: rows[0]?.rpm, speedMax: rows.at(-1)?.rpm }));
+  const items = local.map(entry => ({ ...withoutFields(entry,'catalogue','rows'), rowCount: entry.rows.length,
+    speedMin: entry.rows[0]?.rpm, speedMax: entry.rows.at(-1)?.rpm }));
   if (status && status !== 'active') return { items };
   try { return { items: [...await v47BearingSummaries(), ...items] }; }
   catch { return { items, catalogueUnavailable: true }; }

@@ -1,6 +1,6 @@
 import { monitoringRows } from './monitoring.js';
 
-export const databaseVersion = 8;
+export const databaseVersion = 9;
 const legacyName = 'full-vibration-trial-1';
 let workspace;
 let name;
@@ -38,7 +38,7 @@ export const auditEntry = (name, objectId, objectVersion) => ['audit', {
   ...workspaceActor(), createdAt: new Date().toISOString(),
 }];
 export const stores = ['sessions', 'records', 'revisions', 'signals', 'sources', 'imports', 'jobs',
-  'runs', 'series', 'reviews', 'reports', 'exports', 'audit', 'remeasure', 'pendingImports', 'experiments', 'batches',
+  'runs', 'series', 'reviews', 'reports', 'exports', 'audit', 'remeasure', 'pendingImports', 'experiments', 'batches', 'trainingLabels', 'trainingRuns', 'modelDecisions',
   'bearings', 'standards', 'equipment', 'points', 'taxonomy', 'calibrations', 'classificationHistory'];
 const leaseStore = 'writeLeases';
 export const monitoringStore = 'monitoringSummaries';

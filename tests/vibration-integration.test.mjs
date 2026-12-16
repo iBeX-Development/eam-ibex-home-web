@@ -11,6 +11,7 @@ test("the Vibration routes use the real Vue bundle and a separate owner workspac
   const { default: worker } = await import(workerUrl.href);
   const env = {
     DB: localProfileDatabase(),
+    BUCKET: { put: async () => ({}), delete: async () => undefined },
     VIBRATION_SITES_OWNER_EMAIL: owner.email,
     ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) },
   };
@@ -60,6 +61,30 @@ test("the Vibration routes use the real Vue bundle and a separate owner workspac
     assert.equal(updated.theme, "dark");
     assert.equal(updated.lang, "en");
     assert.equal(updated.workspaceId, profileBody.workspaceId);
+
+    const iot = "/vibration/api/iot/";
+    const management = (action, body) => send(iot + action, { method: "POST", body, member: owner });
+    assert.equal((await send(iot + "list", {method:"POST", body:{}})).status, 401);
+    const registration = await management("register", {
+      deviceId:"test-01",gatewayId:"test-gw",name:"Sensor",period:60,equipmentId:"P-01",
+      equipment:"P-01",pointId:"P01-M1",point:"M1"
+    });
+    assert.equal(registration.status,201);
+    const {key,id} = await registration.json();
+    const uplink = () => worker.fetch(new Request(origin + iot + "v1/uplinks", {
+      method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+      body:JSON.stringify({device_id:"test-01",message_id:"p1",measured_at:new Date(0).toISOString(),temperature_c:30})
+    }),env,context);
+    assert.equal((await uplink()).status,201);
+    assert.equal((await uplink()).status,200);
+    assert.equal((await (await management("history",{id})).json()).packets.length,1);
+    const incoming = await (await management("inputs",{device:id})).json();
+    assert.equal(incoming.total,1);
+    assert.equal(incoming.items[0].packet.stream,'history');
+    assert.equal(incoming.items[0].packet.values.temperature,30);
+    assert.equal(incoming.items[0].sensor.binding.point.id,'P01-M1');
+    assert.equal((await management("disable",{id})).status,200);
+    assert.equal((await uplink()).status,401);
 
     const logout = await send(profilePath + "/sign-out", { method: "POST", member: owner });
     assert.equal(logout.status, 303);

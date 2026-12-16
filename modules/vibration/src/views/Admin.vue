@@ -154,10 +154,10 @@ onMounted(async () => {
     </article>
     <article class="panel stack">
       <h2>{{ t('Браузерын сангийн нөөц ба сэргээх', 'Browser database backup and restore') }}</h2>
-      <p>{{ t('Эх файл, хэмжилт, шинжилгээ, тайлан, лавлах ба аудит нэг нөөцөд багтана. Сэргээхдээ хэш ба холбоосыг шалгана. Одоо байгаа бүртгэлийг дарж бичихгүй.',
-        'A backup includes source files, measurements, analyses, reports, references and audit entries. Restore verifies digests and links and preserves existing records.') }}</p>
+      <p>{{ t('Нөөцөд энэ браузерт хадгалсан эх файл, хэмжилт, шинжилгээ, сургалтын шошго, загвар, шийдвэр, тайлан, лавлах ба аудит багтана. Серверийн IoT түүхийг тусад нь хадгалдаг. Сэргээхдээ хэш ба холбоосыг шалгана. Одоо байгаа бүртгэлийг дарж бичихгүй.',
+        'This browser backup includes local files, measurements, analyses, labels, models, decisions, reports, references and audit entries. Server-side IoT history is separate. Restore verifies digests and links and preserves existing records.') }}</p>
       <div class="row">
-        <button class="btn primary" :disabled="working" @click="localBackup">{{ t('Бүрэн нөөц татах', 'Download full backup') }}</button>
+        <button class="btn primary" :disabled="working" @click="localBackup">{{ t('Браузерын нөөц татах', 'Download browser backup') }}</button>
         <label class="field"><span>{{ t('Нөөц файл', 'Backup file') }}</span>
           <input type="file" accept=".vibbackup" :disabled="working" @change="backupFile=$event.target.files?.[0]; inspection=null">
         </label>

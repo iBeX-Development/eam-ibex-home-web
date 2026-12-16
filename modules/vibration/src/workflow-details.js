@@ -1,6 +1,39 @@
 const step = (id, title, detail, links = {}) => ({ id, title, ...detail, ...links });
 
 export const workflowDetails = {
+  iot: [
+    step('bind', ['Мэдрэгч холбох','Link a sensor'], {
+      input:['Төхөөрөмж, цэг, мэдрэгчийн ID эсвэл DevEUI, gateway ID.','Equipment, point, device ID or DevEUI and gateway ID.'],
+      check:['Ажлын орчинд мэдрэгч давхардсан эсэхийг шалгана.','Check for an existing registration in this workspace.'],
+      action:['Илгээх хугацаа, нэгж, босгыг тохируулж, үүссэн түлхүүрийг дамжуулагчид хадгална.','Configure the interval and thresholds. Store the one-time key on the gateway.'],
+      output:['Нэг цэгт холбосон мэдрэгч.','A sensor bound to a measurement point.']
+    }),
+    step('accept', ['Багц хүлээн авах','Receive a packet'], {
+      input:['HTTPS хүсэлт эсвэл хадгалсан JSON, JSONL багц.','An HTTPS uplink or a queued JSON or JSONL file.'],
+      check:['Эрх, ID, хэмжсэн цаг, тэнхлэг, нэгж, давхардал, долгионы хэшийг шалгана.','Check authorization, IDs, timestamp, axes, units, duplicates and waveform digest.'],
+      action:['Алдааг засаж дахин илгээнэ. Хадгалсан тухай хариу иртэл эхийг хадгална.','Correct invalid messages and retry. Retain the source until acknowledged.'],
+      output:['Эх бичлэг ба чанарын тэмдэглэгээ.','Source recording and quality flags.']
+    }),
+    step('intake', ['Оролт ба Дата руу дамжуулах','Forward to Inputs & Data'], {
+      input:['Бүртгэлтэй цэгийн тренд эсвэл XYZ долгион.','A trend or XYZ waveform from a registered point.'],
+      check:['Төхөөрөмж, цэг, багцын дугаарыг тулгана.','Match the equipment, point and packet ID.'],
+      action:['Оролтыг нэг удаа бүртгэж, эх сурвалж болон чанарын тэмдэглэгээг хадгална.','Register one input and retain its source and quality flags.'],
+      output:['Оролт ба Дата хэсэгт харагдах IoT багц.','An IoT packet visible in Inputs & Data.']
+    }, {flow:'input',branches:[
+      step('telemetry',['Трендийг хянах','Monitor trends'],{
+        input:['RMS, оргил, температур эсвэл RPM.','RMS, peak, temperature or RPM.'],
+        check:['Багцын цаг, эх сурвалж, чанарыг нягтална.','Check timing, origin and quality.'],
+        action:['Мониторингт мэдрэгчийн түүхийг нээнэ.','Open sensor history in Monitoring.'],
+        output:['Хугацааны тренд. Сургалт болон FFT-д XYZ долгион хэрэгтэй.','Trend over time. FFT and training require raw XYZ samples.']
+      },{condition:['Тоон үзүүлэлт','Metrics'],flow:'monitoring',open:'/monitoring'}),
+      step('xyz',['Хадгалсан XYZ сонгох','Choose saved XYZ'],{
+        input:['Хүлээн авсан XYZ долгион.','Received XYZ waveform.'],
+        check:['Оролт, чанарын шалгалт, хэмжилтийн бүртгэлийг дарааллаар дамжина.','Data goes through intake, quality checks and measurement storage.'],
+        action:['Хадгалсан бичлэгээ сонгож, суваг, төлөв, бүлгээ нягтална.','Select a stored capture and check its channel, condition and group.'],
+        output:['Сургалтад ашиглах хэмжилт.','A measurement for training.']
+      },{condition:['Шалгасан долгион','Checked waveform'],flow:'measurements',role:'operator',open:'/research?tab=training&source=iot'})
+    ]})
+  ],
   input: [
     step('source', ['Эх өгөгдөл сонгох', 'Choose the source'], {
       input: ['Хэмжилтийн файл, хавтас эсвэл жишиг CSV.', 'A measurement file, folder, or reference CSV.'],
@@ -8,6 +41,12 @@ export const workflowDetails = {
       action: ['Импортлох оролтоо сонгоод урьдчилж харах цонхыг нээнэ.', 'Select the entries to import and open the preview.'],
       output: ['Зураглал тохируулах оролтын жагсаалт.', 'A list of inputs ready for mapping.'],
     }, { branches: [
+      step('automatic', ['IoT оролт','IoT input'], {
+        input:['Мэдрэгчийн илгээсэн багц.','A packet from a linked sensor.'],
+        check:['Трендийн нэгж, XYZ дохионы давтамж, дээжийн тоо, хэшийг шалгана.','Validate trend units, XYZ sample rate, sample count and hash.'],
+        action:['Сувгийг автоматаар оноож, чанарын төлөвийг тэмдэглэнэ.','Map channels automatically and assign a quality status.'],
+        output:['Эх багцтайгаа холбогдсон хэмжилт.','A measurement linked to the source packet.']
+      }, {condition:['IoT багц ирсэн','IoT packet received'],flow:'quality'}),
       step('manual', ['Гараар хэмжилт бүртгэх', 'Enter a manual reading'], {
         input: ['Багажаас уншсан RMS зэрэг утга, нэгж, огноо, цэг.', 'A reading such as RMS, its unit, time, and measurement point.'],
         check: ['Огноо, тоон утга, хэмжигдэхүүн ба цэгийн бүрдлийг шалгана.', 'The system checks the time, numeric value, quantity, and point.'],
@@ -133,19 +172,32 @@ export const workflowDetails = {
       action: ['Харьцуулах бичлэгүүдээ чагтална. Шинжлэх сувгаа дараагийн цонхонд сонгоно.', 'Check the records to compare. Select the channels in the analysis workspace.'],
       output: ['Шинжилгээнд дамжуулах хэмжилтийн багц.', 'A selected set of measurements for analysis.'],
     }, { branches: [
+      step('select-training',['Сургалтад сонгох','Select for training'],{
+        input:['Хадгалсан файл эсвэл IoT долгион.','File or IoT waveform.'],
+        check:['Бичлэгийн хувилбар, нэгж, Fs, чиглэл болон чанарыг шалгана.','Check revision, units, rate, axis and quality.'],
+        action:['Бичлэгээ чагтлаад «Сургалтад сонгох» товч дарна.','Check records and choose Select for training.'],
+        output:['Сонгосон хэмжилттэй сургалтын жагсаалт.','Training list with selected recordings.']
+      },{condition:['Загвар сургах','Train a model'],flow:'datasets',role:'operator',open:'/measurements'}),
       step('converted-xlsx', ['Хөрвүүлсэн Excel татах', 'Download converted Excel'], {
         input: ['Нэг хэмжилт эсвэл жагсаалтаас сонгосон хэд хэдэн хэмжилт.', 'One measurement or several selected records.'],
         check: ['Экспорт нь хэмжилтийн өгөгдөл ба боломжтой хөрвүүлсэн цувааг ашиглана.', 'The export uses measurement data and available converted series.'],
         action: ['Тухайн мөрийн Ангилал хэсгээс эсвэл сонгосон хэмжилтүүдийн экспортын товчоор татна.', 'Use the download in the record’s Classification section or the selected-record export.'],
         output: ['Хөрвүүлсэн хэмжилтийн Excel файл.', 'An Excel workbook of converted measurement data.'],
-      }, { condition: ['Хөрвүүлсэн хэмжилт татах', 'Converted measurement data is needed'] }),
+      }, { condition: ['Хөрвүүлсэн хэмжилт татах', 'Converted measurement data is needed'], flow:'excel',open:'/measurements' }),
     ] }),
     step('open-analysis', ['Шинжилгээнд хамт нээх', 'Open together in analysis'], {
       input: ['Сонгосон хэмжилтийн жагсаалт.', 'The selected measurements.'],
       check: ['Сонголтыг шинжилгээний ажлын орчинд дамжуулна.', 'The selected records are passed to the analysis workspace.'],
       action: ['Шинжилгээнд нээх үйлдлийг сонгоно.', 'Choose Open in analysis.'],
       output: ['Арга ба суваг сонгох шинжилгээний оролт.', 'Inputs ready for method and channel selection.'],
-    }, { flow: 'analysis' }),
+    }, { flow: 'analysis', branches: [
+      step('trend', ['Тренд харах','View trends'], {
+        input:['Хурд, хурдатгал, температур эсвэл эргэлтийн хурд.','Velocity, acceleration, temperature or speed.'],
+        check:['Бодит хэмжилт, түүхэн болон туршилтын өгөгдлийг ялгана.','Distinguish live, historical and example data.'],
+        action:['Хугацааны өөрчлөлтийг харьцуулна.','Compare readings over time.'],
+        output:['Мониторингийн тренд. XYZ долгион байвал спектр тооцно.','A monitoring trend. Spectra require XYZ waveforms.']
+      }, {condition:['IoT үзүүлэлт','IoT metrics'],flow:'monitoring'})
+    ] }),
   ],
 
   analysis: [
@@ -158,7 +210,7 @@ export const workflowDetails = {
     step('method', ['Арга, DSP профайл, цонх тохируулах', 'Set methods, DSP profile, and window'], {
       input: ['Сувгийн дохионы төрөл, Fs, боломжтой аргууд ба профайл.', 'Channel signal types, sample rates, compatible methods, and profiles.'],
       check: ['FFT, PSD, долгион зэрэг аргыг оролттой тулгаж, сонгосон цонхны эхлэл ба төгсгөлийг шалгана.', 'Applicable methods and both bounds of a selected sample window are checked.'],
-      action: ['DSP профайл сонгоно. Шаардлагатай үед хугацааны цонх эсвэл давтамжийн зурвас тохируулна.', 'Select a DSP profile and set a time window or frequency band when needed.'],
+      action: ['MATLAB FFT-д 22 050 Гц, 5 секундээс багагүй бүтэн жигд бичлэг сонгоно. Эргэлтийн тэмдэглэгээнд хэмжсэн RPM хэрэглэнэ.', 'Select a DSP profile. MATLAB FFT requires a full uniform recording at 22,050 Hz for at least 5 s. Use measured RPM for rotation markers.'],
       output: ['Тооцооллын арга ба ашиглах дээжийн хүрээ.', 'The processing methods and data window.'],
     }, { branches: [
       step('incompatible', ['Суваг, аргын сонголтыг нягтлах', 'Review incompatible selections'], {
@@ -266,7 +318,12 @@ export const workflowDetails = {
       check: ['Нээлттэй спектртэй холбогдсон дан шинжилгээний батлах шийдвэрийг тухайн хуудсанд урьдчилан сонгоно.', 'When opened from a spectrum, a matching single-analysis approval is selected when available.'],
       action: ['Хамруулах батлах шийдвэрүүдээ сонгож, шинжилгээ болон нотолгооны тоог нягтална.', 'Choose the approvals and check the number of analyses and evidence items.'],
       output: ['AI шинжилгээнд хамруулах тодорхой хүрээ.', 'The selected scope for the AI analysis.'],
-    }),
+    }, {nextLabel:['LLM тайлбар','LLM interpretation'],branches:[step('classifier',['Баталсан загвараар үнэлэх','Score with an approved model'],{
+      input:['Загварын сангаас баталсан хувилбар, шинэ дохио.','An approved model and a new signal.'],
+      check:['Загварын төлөв, эх бичлэг, чиглэл, нэгж, Fs таарч буй эсэхийг шалгана.','Check approval, source independence, axis, unit and rate.'],
+      action:['Загвар, шинэ бичлэгээ сонгоно. Энэ үнэлгээнд LLM шаардлагагүй.','Choose a model and a fresh measurement. Scoring works without an LLM.'],
+      output:['Урьдчилсан ангилал. Тайланд оруулах нотолгоог шинжээч батална.','Preliminary classification. An analyst approves report evidence.']
+    },{condition:['Хэмжилт ангилах','Classify measurements'],flow:'datasets',open:'/ai-analysis',role:'analyst'})]}),
     step('connection', ['LLM холболтыг шалгах', 'Check the LLM connection'], {
       input: ['Тохиргоонд хадгалсан үйлчилгээ үзүүлэгч, загвар, холболт.', 'The provider, model, and connection saved in Settings.'],
       check: ['Сонгосон батлах шийдвэр, LLM холболт бэлэн эсэхийг шалгана.', 'The workspace checks the approval selection and connection readiness.'],
@@ -337,7 +394,7 @@ export const workflowDetails = {
       check: ['CSV ба Excel хувилбар сонгож болно. PDF-д тайлан батлагдсан төлөв шаардана.', 'CSV and Excel are available. PDF requires an approved report version.'],
       action: ['Формат сонгож экспорт бэлэн болмогц татна.', 'Choose a format and download when the export is ready.'],
       output: ['Хадгалсан хувилбартай таарах тайлангийн файл.', 'A report file matching the saved version.'],
-    }),
+    }, {flow:'excel',open:'/reports'}),
   ],
 
   equipment: [
@@ -372,6 +429,12 @@ export const workflowDetails = {
       action: ['Сессээ сонгож өмнөх бичлэгүүдийг харна.', 'Select a session to see its measurement records.'],
       output: ['Тухайн төхөөрөмж, цэг, сессийн хэмжилтүүд.', 'Measurements for the selected equipment, point, and session.'],
     }, { branches: [
+      step('iot-link', ['IoT мэдрэгч холбох','Connect an IoT sensor'], {
+        input:['Төхөөрөмж ба хэмжилтийн цэг.','Equipment and measurement point.'],
+        check:['Цэг тухайн төхөөрөмжид хамаарах ёстой.','The point must belong to this equipment.'],
+        action:['IoT холболт хэсэгт мэдрэгчээ бүртгэнэ.','Register the sensor in IoT connections.'],
+        output:['Багц хүлээн авахад бэлэн холболт.','A connection ready for incoming data.']
+      }, {condition:['Мэдрэгчээс авах','From a sensor'],flow:'iot'}),
       step('new-reading', ['Энэ цэгт хэмжилт оруулах', 'Import a measurement at this point'], {
         input: ['Төхөөрөмж, цэг, шаардлагатай бол өмнөх сесс.', 'Equipment, point, and an optional existing session.'],
         check: ['Сонгосон мэдээллийг импортын цонхонд дамжуулна.', 'The import workspace receives the selected equipment and point.'],
@@ -382,50 +445,71 @@ export const workflowDetails = {
   ],
 
   datasets: [
-    step('version', ['Датасет ба хувилбар сонгох', 'Select the dataset and version'], {
-      input: ['Жишиг датасетын жагсаалт ба тогтоосон хувилбарууд.', 'The benchmark catalogue and pinned versions.'],
-      check: ['Нийлүүлэгч, хувилбар, лицензийн бүртгэл, бэлэн байдлыг харуулна.', 'The catalogue displays provider, version, licence record, and readiness.'],
-      action: ['Судлах датасетаа сонгож эх үүсвэрийн мэдээллийг нээнэ.', 'Select the dataset and open its source information.'],
-      output: ['Зөв хувилбар, эх үүсвэрийн бүртгэлтэй сонголт.', 'A selection tied to a version and source.'],
-    }, { branches: [
-      step('source-file', ['Нийлүүлэгчийн файлыг ашиглах', 'Use a provider source file'], {
-        input: ['Датасетын эх холбоос, татсан хэмжилтийн файл, тайлбар.', 'The dataset source, downloaded measurement file, and documentation.'],
-        check: ['Эхийн хувилбар, сувгийн зураглал, Fs, нэгжийн мэдээллийг эх тайлбартай тулгана.', 'Use the provider information to verify version, channel mapping, rate, and units.'],
-        action: ['Шинжлэх файлаа сонгож Оролт ба Дата хэсэгт оруулна.', 'Open the file you want to analyse in Inputs & Data.'],
-        output: ['Хэмжилтийн импортын тусдаа оролт.', 'A measurement file ready for the import workflow.'],
-      }, { condition: ['Нийлүүлэгчээс авсан файл шинжлэх', 'Analyse a downloaded source file'], flow: 'input' }),
+    step('version', ['Өгөгдлийн эхээ сонгох','Choose a source'], {
+      input:['Ottawa, CWRU эсвэл файл, IoT-оос хадгалсан хэмжилт.','Ottawa, CWRU or saved file and IoT recordings.'],
+      check:['XYZ долгион «Оролт ба Дата» хэсэгт чанарын шалгалт давж, «Хэмжилтүүд» хэсэгт хадгалагдана. Трендийг «Мониторинг» хэсгээс харна.','XYZ waveforms pass quality checks in Inputs & Data and are saved in Measurements. View trend data in Monitoring.'],
+      action:['Файлгүй бол «Туршилт» хэсгээс жишиг үнэлгээ эхлүүлнэ. Өөрийн өгөгдөлд «Загвар сургах» хэсгийг сонгоно.','Open Experiments without a file or choose Train models for your own data.'],
+      output:['Бэлэн багц эсвэл ажлын орчны хэмжилт.','A ready benchmark or workspace data.']
+    }, {branches:[
+      step('benchmark',['Бэлэн загваруудыг үнэлэх','Evaluate fixed models'],{
+        input:['Ottawa · 12 загвар, CWRU · 3 загвар.','Ottawa · 12 models, CWRU · 3 models.'],
+        check:['Жишиг багц, сургасан жин, баталгаажуулалтын хуваалтын хэшийг шалгана.','Verify the pinned inputs, weights and split.'],
+        action:['«Сонгосныг ажиллуулах» товчийг дарж үр дүнг харьцуулна.','Run selected models and compare results.'],
+        output:['«Туршилтын түүх» дэх жишиг үнэлгээ. Загварын жин өөрчлөгдөхгүй.','Evaluation in experiment history. The weights stay fixed.']
+      },{condition:['Файлгүй турших','No file'],goTo:'compare',open:'/research?tab=experiments'}),
+      step('source-file',['Шинэ файл оруулах','Import a new file'],{
+        input:['Багажийн файл эсвэл нийлүүлэгчээс татсан эх.','Instrument file or provider download.'],
+        check:['Суваг, түүвэрлэлтийн давтамж, нэгж, чанарыг шалгана.','Check channels, sampling rate, units and quality.'],
+        action:['«Оролт ба Дата» хэсэгт бүртгээд «Хэмжилтүүд» хэсгээс сонгоно.','Save under Inputs & Data, then select the measurements.'],
+        output:['Холбогдох эх баримттай долгион.','A waveform linked to its source.']
+      },{condition:['Шинэ эх бэлтгэх','Add data'],flow:'input',role:'operator',open:'/import'}),
+      step('saved-iot',['Хадгалсан IoT долгион сонгох','Choose saved IoT waveforms'],{
+        input:['Чанарын шалгалт давсан XYZ бичлэг.','Stored XYZ recordings that passed intake.'],
+        check:['Оролтод бүртгэгдсэн долгионыг «Хэмжилтүүд» сангаас шүүнэ.','Filter stored measurements by IoT source.'],
+        action:['Шинэ багц ирээгүй бол мэдрэгчийн холболт, чанарын төлөвийг шалгана.','If missing, check the device and the packet quality.'],
+        output:['IoT-оор шүүсэн сургалтын жагсаалт.','IoT-filtered training records.']
+      },{condition:['Файл шаардахгүй','No upload needed'],flow:'measurements',role:'operator',open:'/research?tab=training&source=iot'}),
+      step('sensor-link',['Мэдрэгч холбох','Connect a sensor'],{
+        input:['Төхөөрөмж, хэмжих цэг.','Equipment and point.'],
+        check:['XYZ долгион ирж буй эсэхийг шалгана.','Check for raw XYZ packets.'],
+        action:['Мэдрэгчийг бүртгэж, хүлээн авсан багцыг нягтална.','Register the sensor and inspect received packets.'],
+        output:['Оролт → Чанарын шалгалт → Хэмжилтүүд.','Input → Quality → Measurements.']
+      },{condition:['Шинэ IoT эх','New IoT source'],flow:'iot',open:'/iot'}),
     ] }),
-    step('readiness', ['Үнэлгээний багц бэлэн үү?', 'Is an evaluation package ready?'], {
-      input: ['Сонгосон хувилбар, үнэлгээний багц, хэш ба протокол.', 'Selected version, evaluation package, hashes, and protocol.'],
-      check: ['Бэлэн багцын эх бичлэг, хуваалт, DSP профайл, протоколын мэдээллийг харуулна.', 'A ready package exposes recordings, split, DSP profile, and protocol information.'],
-      action: ['Бичлэгийн хуваалт ба эхийн мэдээллийг нягтална.', 'Review the recording split and source metadata.'],
-      output: ['Үнэлгээнд ашиглах тогтсон багц ба протокол.', 'A pinned package and protocol for evaluation.'],
-    }, { nextLabel: ['Үнэлэхэд бэлэн', 'Ready to evaluate'], branches: [
-      step('pending', ['Багцын бэлэн байдлыг шалгах', 'Review package readiness'], {
-        input: ['Багц бэлтгэж буй датасетын хувилбар.', 'A dataset version with an evaluation package still pending.'],
-        check: ['Систем тухайн хувилбарын бэлэн байдлын нөхцөлийг харуулна.', 'The workspace shows the readiness condition for that version.'],
-        action: ['Нөхцөлийг нягтлах эсвэл үнэлэхэд бэлэн датасет сонгоно.', 'Review the condition or select a ready dataset.'],
-        output: ['Багц бэлэн болсон үед үргэлжлүүлэх сонголт.', 'A selection to resume when a package is available.'],
-      }, { condition: ['Үнэлгээний багц бэлтгэж байгаа', 'An evaluation package is pending'], returnTo: 'version' }),
-    ] }),
-    step('models', ['Загвар ба туршилтын горим сонгох', 'Select models and experiment mode'], {
-      input: ['Боломжтой загварууд, түгжсэн хуваалт ба протокол.', 'Available models, pinned split, and protocol.'],
-      check: ['Систем тухайн хувилбарт боломжтой загвар, горимыг санал болгоно.', 'The workspace offers the models and modes available for that package.'],
-      action: ['Харьцуулах загваруудаа сонгож туршилтыг эхлүүлнэ.', 'Select the models to compare and start the experiment.'],
-      output: ['Нэг ижил тогтоосон багц дээр ажиллах туршилтын ажлууд.', 'Experiment jobs using the same pinned evaluation input.'],
+    step('labels',['Суваг ба төлөвийг тэмдэглэх','Label measurements'],{
+      input:['Файл, өмнөх хэмжилт эсвэл IoT-оос хадгалсан чичиргээний долгион.','Saved vibration signals from instruments or IoT.'],
+      check:['Чиглэл, нэгж, давтамж тохирч буй эсэх, жигд түүвэрлэлт, давхардлыг шалгана.','Check axes, units, sampling rates, uniformity and duplicates.'],
+      action:['Суваг, төлөв, нотолгоогоо оруулна. Үйл явдлын дугааргүй бол нэг туршилтын багцуудыг хамтад нь сонгож бүлгээ батална.','Select a channel, condition and evidence. If there is no event ID, select captures from the same trial and confirm their group together.'],
+      output:['Төлөв тус бүрд хоёроос доошгүй бие даасан бүлэг бүхий багц.','At least two independent groups for each condition.']
+    }, {role:'operator',flow:'measurements'}),
+    step('train',['Загваруудыг сургах','Train models'],{
+      input:['Шошго, нотолгоотой хэмжилтүүд эсвэл тусдаа нийлэг жишээ.','Labelled measurements or the separate simulated example.'],
+      check:['Бүлгүүдийг сургалт, шалгалтад тусгаарлаж 16 үзүүлэлт тооцно.','Hold out independent groups and extract 16 features.'],
+      action:['Macro F1 босгоо сонгоод «3 загвар сургах» товчийг дарна.','Set the Macro F1 target and train three models.'],
+      output:['Random Forest, k-NN, Nearest Centroid загварын шинэ хувилбар.','A version of Random Forest, k-NN and Nearest Centroid.']
     }),
-    step('jobs', ['Загваруудын ажлын төлөвийг хянах', 'Track individual model jobs'], {
-      input: ['Үүссэн туршилт, сонгосон загваруудын ажлууд.', 'An experiment and jobs for its selected models.'],
-      check: ['Загвар бүрийн хүлээлт, ажиллагаа, үр дүн, алдааг харуулна.', 'Each job shows its pending, running, completed, or failed state.'],
-      action: ['Ажлын төлөвийг шалгана. Алдаа гарсан бол шалтгааныг хараад дахин ажиллуулах эсэхийг сонгоно.', 'Review job status and rerun a failed job after checking the reason.'],
-      output: ['Харьцуулахад бэлэн загваруудын үр дүн.', 'Completed model results for comparison.'],
-    }),
-    step('compare', ['Үнэлгээний үр дүнг харьцуулах', 'Compare evaluation results'], {
-      input: ['Дууссан үнэлгээнүүд, протокол ба тусгаарласан бичлэгийн хуваалт.', 'Completed evaluations, protocol, and held-out recording split.'],
-      check: ['Ижил түгжсэн багц, протокол дээр гарсан хэмжүүрүүдийг зэрэг харуулна.', 'Metrics from the same pinned package and protocol are shown together.'],
-      action: ['Ангиллын үр дүн, хэмжүүр болон туршилтын түүхийг харьцуулна.', 'Compare classification results, metrics, and experiment history.'],
-      output: ['Хувилбар, тогтсон протоколтой холбоотой туршилтын үр дүн.', 'Experiment results tied to an exact package and protocol.'],
-    }),
+    step('compare',['Үр дүнг харьцуулах','Compare results'],{
+      input:['Ижил шалгалтын өгөгдөлд тооцсон үр дүн.','Scores on the same validation set.'],
+      check:['Зөв ангилсан хувь, Macro F1, Recall, ангиллын матрицыг харуулна.','View accuracy, Macro F1, recall and confusion matrices.'],
+      action:['Андуурсан төлөв, шалгалтын бичлэгийн тоо, шошгын нотолгоог шалгана.','Inspect mistakes, validation size and evidence.'],
+      output:['Жишиг туршилтын дүн эсвэл шинжээчээр хянуулах өөрийн загвар.','Benchmark results or a workspace model for review.']
+    },{branches:[step('improve',['Өгөгдөл нягтлах','Revise the data'],{
+      input:['Танигдаагүй төлөв, андуурсан бичлэг.','Missed conditions and misclassified records.'],
+      check:['Босго болон төлөв бүрийн илрүүлэлтийг шалгана.','Check the target and per-class recall.'],
+      action:['Шошгоо нягталж, нэмэлт хэмжилт оруулаад шинэ хувилбараар сургана.','Verify labels, add data, then train another version.'],
+      output:['Өмнөх үр дүнгээ хадгалсан шинэ туршилт.','A new version that preserves previous results.']
+    },{condition:['Шалгуур хангаагүй','Criteria missed'],returnTo:'labels'})]}),
+    step('registry',['Шинжээчийн шийдвэр','Analyst approval'],{
+      input:['Бодит өгөгдлөөр сургасан загвар, шалгалтын үр дүн.','A field-trained model and its validation results.'],
+      check:['Сургалтын өмнө сонгосон босгыг хангаж, бүх төлөвийг илрүүлсэн эсэхийг шалгана.','The target must be met with positive recall for every class.'],
+      action:['«Загварын сан» хэсэгт шийдвэрээ үндэслэлтэй нь бүртгэнэ.','Record a decision with reasons in the model registry.'],
+      output:['Баталсан загвараар шинэ бичлэгт урьдчилсан үнэлгээ хийх боломжтой.','Approved versions can classify new recordings for review.']
+    },{flow:'ai',open:'/research?tab=models',branches:[step('live',['IoT долгионы үнэлгээ','IoT waveform scoring'],{
+      input:['Шинээр хадгалсан тохирох XYZ долгион.','A compatible new XYZ capture.'],
+      check:['Сургалт, шалгалтын эх бичлэгүүдийг хасна.','Exclude training and validation recordings.'],
+      action:['Мониторинг дотроос загвараа сонгож, шинэ долгионыг дагаж үнэлэхийг асаана.','Select the approved model in Monitoring and enable live scoring.'],
+      output:['Нээлттэй хуудсанд сүүлийн тохирох дохионы төлөв, оноо гарна.','The open page displays the latest matching capture and scores.']
+    },{condition:['Шинэ мэдрэгчийн өгөгдөл','New sensor data'],flow:'monitoring',open:'/monitoring'})]}),
   ],
 
   catalogue: [
@@ -531,6 +615,18 @@ export const workflowDetails = {
   ],
 
   monitoring: [
+    step('iot-history',['Мэдрэгчийн түүх','Sensor history'],{
+      input:['Холбосон мэдрэгчийн хэмжилт.','Readings from a registered sensor.'],
+      check:['Хэмжсэн ба хүлээн авсан цаг, чанар, эх сурвалжийг шалгана.','Check measurement and receipt times, quality and origin.'],
+      action:['IoT хэсгээс мэдрэгч, үзүүлэлтээ сонгоно.','Choose a sensor and a metric in IoT.'],
+      output:['Мэдрэгчийн RMS, температур, дохиоллын түүх.','Sensor RMS, temperature and alarm history.']
+    }, {flow:'iot',branches:[step('follow-model',['Шинэ XYZ долгион үнэлэх','Score new XYZ recordings'],{
+      input:['Баталсан загвар, шинэ IoT хэмжилт.','Approved model and new IoT data.'],
+      check:['Сургалт, шалгалтын бичлэгийг хасна.','Exclude training and validation signals.'],
+      action:['Загвараа сонгоод шинэ долгионыг дагахыг асаана. Хуудсаа нээлттэй байлгана.','Choose a model, enable follow and keep this page open.'],
+      output:['Хамгийн сүүлийн тохирох бичлэгийн үнэлгээ.','Score for the latest compatible recording.']
+    },{condition:['Баталсан загвартай','Approved model available'],flow:'datasets',open:'/monitoring'})]}),
+
     step('load', ['Хадгалсан PSD үр дүнг унших', 'Load saved PSD results'], {
       input: ['Welch PSD эсвэл импортолсон PSD бүхий хадгалсан шинжилгээ.', 'Saved analyses with Welch PSD or imported PSD.'],
       check: ['Систем RMS утга ба хэмжилтийн цагийг тухайн шинжилгээнээс уншина.', 'The service reads RMS values and measurement times from those analyses.'],
@@ -564,7 +660,19 @@ export const workflowDetails = {
       check: ['Тухайн шинжилгээний экспортлох боломжтой үр дүнг ашиглана.', 'Export uses the computed result for the selected run.'],
       action: ['Excel-д авах шинжилгээний графикаа нээнэ.', 'Open the analysis plot to export.'],
       output: ['Экспортын тохиргоо хийх графикийн үр дүн.', 'A chart result ready for export selection.'],
-    }, { branches: [
+    }, { open:'/analysis', branches: [
+      step('from-measurements', ['Хэмжилтээс Excel гаргах','Export from Measurements'], {
+        input:['Нэгээс зургаан хэмжилт.','One to six measurements.'],
+        check:['MATLAB 5 с FFT-д 22 050 Гц давтамжтай, дор хаяж 110 250 жигд дээжтэй бүтэн бичлэг шаардлагатай.','MATLAB 5 s FFT requires a full uniform record with at least 110,250 samples at 22,050 Hz.'],
+        action:['Хэмжилтүүдээ сонгоод Excel эсвэл MATLAB Excel товчийг дарна.','Select measurements and choose Excel or MATLAB Excel.'],
+        output:['Спектр ба эхийн мэдээлэл. MATLAB горимд VibrationLevel хуудасны C2-т R, C3-т файлын нэр, C4-өөс 0.2 Гц-ээр эхэлсэн спектр орно.','Spectrum and metadata. In MATLAB mode VibrationLevel contains R in C2, the filename in C3 and the spectrum from 0.2 Hz in C4.']
+      },{condition:['Хэмжилт хөрвүүлэх','Convert measurements'],flow:'measurements',open:'/measurements'}),
+      step('from-report', ['Тайлангийн Excel татах','Download a report workbook'], {
+        input:['Хадгалсан тайлангийн хувилбар.','Saved report version.'],
+        check:['Сонгосон хувилбарын дүгнэлт, цувааг ашиглана.','Use the selected version and its recorded series.'],
+        action:['«Тайлан ба стандарт» хэсэгт тайлангаа нээж XLSX дарна.','Open Reports & standards, select the report and choose XLSX.'],
+        output:['Сонгосон тайлангийн Excel файл.','Workbook for the selected report.']
+      },{condition:['Тайлан татах','Export a report'],flow:'report',open:'/reports'}),
       step('prepare-run', ['Эхлээд шинжилгээ дуусгах', 'Complete an analysis first'], {
         input: ['Одоогоор тооцоолсон цуваагүй хэмжилт.', 'A measurement with no completed series yet.'],
         check: ['Сонгосон арга, цувааны тооцоолол бэлэн бол экспорт гарна.', 'Export becomes available once the requested series have been computed.'],
@@ -606,7 +714,7 @@ export const workflowDetails = {
       output: ['Сонгосон нөөц, сэргээх эсвэл үйлчилгээний урсгал.', 'The selected backup, recovery, or maintenance path.'],
     }, { nextLabel: ['Нөөцөөс сэргээх', 'Restore from a backup'], branches: [
       step('backup', ['Нөөц файл татах', 'Download a backup'], {
-        input: ['Эх файл, хэмжилт, шинжилгээ, тайлан, лавлах ба аудитын бүртгэл.', 'Originals, measurements, runs, reports, references, and audit entries.'],
+        input: ['Браузерын сан дахь эх файл, хэмжилт, шинжилгээ, загвар, шийдвэр, тайлан, лавлах ба аудит. Сервер дээрх IoT түүхийг тусад нь хадгална.', 'Local originals, measurements, analyses, models, decisions, reports, references and audit. Server-side IoT history is separate.'],
         check: ['Систем сэргээхэд хэрэглэх нөөцийн багцыг үүсгэнэ.', 'The app produces a backup bundle for recovery.'],
         action: ['Нөөц татах үйлдлээр багцыг хадгална.', 'Choose the backup download and save the bundle.'],
         output: ['Дараа шалгаж сэргээх боломжтой нөөц файл.', 'A backup file that can be verified and restored.'],

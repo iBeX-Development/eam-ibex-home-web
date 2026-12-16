@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { api, formatTime, operatingModeLabel, pretty, profileLabel, t } from '../client.js';
+import ApprovedModel from '../components/ApprovedModel.vue';
+import { api, may, formatTime, operatingModeLabel, pretty, profileLabel, t } from '../client.js';
+import IotOverview from '../components/IotOverview.vue';
 import SpectrumPlot from '../components/SpectrumPlot.vue';
 
 const points = ref([]);
@@ -37,7 +39,8 @@ onMounted(async () => {
   <section class="stack">
     <div class="page-head"><div><h1>{{ t('Мониторинг', 'Monitoring') }}</h1>
       <p>{{ t('Welch PSD-ийн дундаж хассан RMS ба импортолсон PSD-ийн RMS-ийг хэмжилтийн хугацаагаар харуулна.', 'Trend mean-removed Welch PSD RMS and imported PSD RMS by measurement time.') }}</p></div></div>
-    <div class="row"><span class="pill amber">{{ t('Онлайн gateway холбогдоогүй', 'Live gateway disconnected') }}</span></div>
+    <ApprovedModel v-if="may('analyst')" monitoring/>
+    <IotOverview/>
     <div v-if="error" class="flash error" role="alert">{{ error }}</div>
     <article class="panel stack">
       <h2>{{ t('Импортолсон хэмжилтийн тренд', 'Imported measurements trend') }}</h2>

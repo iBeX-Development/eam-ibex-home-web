@@ -1,5 +1,5 @@
 import FFT from 'fft.js';
-import { V47_FFT, V47_MATLAB } from './dsp-profiles.js';
+import { V47_FFT, V47_MATLAB, isMatlab, matlabLevel } from './dsp-profiles.js';
 
 import { MAX_FILE_BYTES, MAX_SAMPLES, TrialIssue } from './import-limits.js';
 import { DELIMITERS, KINDS, LAYOUTS, SIGNAL_UNITS, TIME_UNITS, numericCell, openTable } from './import-tables.js';
@@ -219,7 +219,7 @@ export async function parseMeasurement(file, manifest, sessionRpm, speedFile = n
     speedTrace = paired.columns.get(speed.column);
   }
   let rpm = manifest.rpm ?? sessionRpm ?? null;
-  let rpmSource = manifest.rpm != null ? 'manual' : sessionRpm != null ? 'session' : null;
+  let rpmSource = manifest.iot?.rpmSource ?? (manifest.rpm != null ? 'manual' : sessionRpm != null ? 'session' : null);
   if (speedTrace) {
     const source = speedTrace;
     const speed = source.filter(x => x > 0);
@@ -232,7 +232,8 @@ export async function parseMeasurement(file, manifest, sessionRpm, speedFile = n
       if (maximum - minimum > .02 * rpm) flags.push({ code: 'RPM_VARIATION', detail: 'RPM 2%-иас их өөрчлөгдсөн.' });
     }
   }
-  if (!rpm) flags.push({ code: 'RPM_UNAVAILABLE', detail: 'Гармоник ашиглахын тулд RPM оруулна уу.' });
+  if (manifest.iot?.measuredRpm===0) flags.push({ code: 'RPM_ZERO', detail: 'Мэдрэгч 0 RPM бүртгэсэн. Эргэлтийн гармоник тооцохгүй. / Sensor reported 0 RPM. Shaft harmonics are unavailable.' });
+  else if (!rpm) flags.push({ code: 'RPM_UNAVAILABLE', detail: 'Гармоник ашиглахын тулд RPM оруулна уу.' });
   const methods = ['waveform'];
   if (ranges.length) {
     methods.push('fft', 'psd');
@@ -315,7 +316,7 @@ export function matlabAmplitude(samples, rate) {
 }
 
 function spectrumAmplitude(samples, rate, profile) {
-  if (profile === V47_MATLAB || profile === 'matlab-five-second-v1') return matlabAmplitude(samples, rate);
+  if (isMatlab(profile)) return matlabAmplitude(samples, rate);
   if (profile === V47_FFT) return rectangularAmplitude(samples, rate, samples.length, false);
   return fftAmplitude(samples, rate);
 }
@@ -435,6 +436,11 @@ export function analyzeSignals(inputs, methods, bands = DEFAULT_BANDS, profile =
       const yUnit = { waveform: unit, fft: unit + ' peak', psd: '(' + unit + ')²/Hz' }[method];
       series.push({ ...result, id: crypto.randomUUID(), channelId, method, xUnit, yUnit,
         x0: method === 'waveform' ? time[0] : 0, axis: method === 'waveform' ? time : null, pointCount: result.values.length });
+      if (method === 'fft' && isMatlab(profile)) {
+        const fft=series.at(-1);
+        const level=matlabLevel(fft);
+        if (level!=null) fft.matlabR=level;
+      }
       if (method === 'fft') {
         const peaks = closestPeaks(result.values);
         for (const k of peaks) add(method, 'peak', 'Оргил', result.values[k], yUnit, { frequency: k * result.step });

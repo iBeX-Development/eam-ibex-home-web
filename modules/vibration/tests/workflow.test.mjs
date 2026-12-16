@@ -30,7 +30,7 @@ test('standard RMS evidence matches equipment, channel, mode, unit, calibrated r
   assert.equal(applicableEvidence(reference, [{ run, row: band, channel }]).length, 1);
   for (const change of [{ equipmentCode: 'X', equipmentCategory: 'X' }, { quantity: 'velocity', unit: 'mm/s' },
     { axis: 'Axial' }, { operatingMode: 'Idle' }, { pointCode: 'Other' }, { calibration: null },
-    { sensorId: 'ACC-02' }, { measuredAt: '2027-01-01' }, { synthetic: true }]) {
+    { sensorId: 'ACC-02' }, { measuredAt: '2027-01-01' }, { synthetic: true }, { flags: [{ code: 'IOT_QUALITY', detail: 'IoT · unverified' }] }]) {
     assert.deepEqual(applicableEvidence(reference, [{ run, row: band, channel: { ...channel, ...change } }]), []);
   }
   assert.deepEqual(applicableEvidence(reference, [{ run, row: { ...band, endHz: 36 }, channel }]), []);

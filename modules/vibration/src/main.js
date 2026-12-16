@@ -17,6 +17,7 @@ const routes = [
   { path: '/ai-analysis', component: () => import('./views/AiAnalysis.vue'), meta: { label: ['AI шинжилгээ', 'AI analysis'], role: 'analyst' } },
   { path: '/reviews/:id?', component: () => import('./views/Reviews.vue'), meta: { label: ['Шинжээчийн хяналт', 'Expert review'] } },
   { path: '/research', component: () => import('./views/Research.vue'), meta: { label: ['Датасет ба туршилт', 'Datasets and experiments'] } },
+  { path: '/iot', component: () => import('./views/Iot.vue'), meta: { label: ['IoT холболт', 'IoT connections'] } },
   { path: '/monitoring', component: () => import('./views/Monitoring.vue'), meta: { label: ['Мониторинг', 'Monitoring'] } },
   { path: '/bearings', component: () => import('./views/BearingCatalogue.vue'), meta: { label: ['Холхивчны каталог', 'Bearing catalogue'] } },
   { path: '/standards', component: () => import('./views/ReferenceLibrary.vue'), meta: { label: ['Стандартын сан', 'Standards library'] } },

@@ -35,7 +35,7 @@ function formFor(file, manifest, session) {
 const draft = (measurement = base, key = crypto.randomUUID()) => ({ pointId: point, measurement, key });
 async function input(file, manifest, session = draft(), key = crypto.randomUUID()) {
   const result = await post('/imports', formFor(file, manifest, session), key);
-  assert.equal(result.status, 'READY');
+  assert.equal(result.status, 'READY',JSON.stringify(result.issue));
   return query('/records/' + result.recordId);
 }
 function request(reading, methods = ['fft', 'psd', 'waveform']) {
@@ -452,4 +452,27 @@ test('approval options page through the latest eligible decisions in a large his
     cursor = page.nextCursor;
   } while (cursor);
   assert.deepEqual(collected, expected);
+});
+
+test('5-second MATLAB FFT works without RPM, bearing reference still needs measured RPM',async()=>{
+  const { V47_MATLAB, matlabLevel, matlabIssue, recommendedProfile }=await import('../src/preview/dsp-profiles.js');
+  const hz=22050, n=hz*5, sample=Float32Array.from({length:n},(_,i)=>Math.sin(2*Math.PI*30*i/hz));
+  const channels=[{column:0,axis:'X',unit:'m/s²',name:'X',gain:1,offset:0}];
+  const r=await input(new File([sample],'five.bin'),{calibrationRef:'Test signal',kind:'waveform',format:'bin',layout:'csv_simple',sheet:'Signal',
+    timeUnit:'s',xMode:'implicit',declaredRateHz:hz,channels,raw:{type:'f32',endian:'little',frames:n,sampleRateHz:hz,channels}});
+  const body={...request(r,['fft']),profileId:V47_MATLAB};
+  const saved=await query('/analyses/'+(await post('/analyses',body)).id);
+  assert.equal(saved.status,'SUCCEEDED');
+  assert.ok(Math.abs(saved.series[0].matlabR-Math.sqrt(2))<1e-6);
+  await assert.rejects(post('/analyses',{...body,speedSettings:[{channelId:r.channelIds[0],bearingId:'ref'}]}),{code:'V47_RPM_REQUIRED'});
+  const hinted={...r,manifest:{analysisProfile:'matlab-five-second-v1'}};
+  assert.equal(recommendedProfile([hinted]),V47_MATLAB);
+  assert.equal(recommendedProfile([hinted,{...hinted,sampleRate:25600}]),'hann-welch-v1');
+  assert.equal(matlabIssue({...hinted,sampleCount:n-1}),'MATLAB_WINDOW_REQUIRED');
+  assert.equal(matlabIssue({...hinted,uniformRanges:[]}),'MATLAB_FULL_RECORD_REQUIRED');
+  const values=new Float64Array(55126);
+  values[0]=100;values[1]=2;values[10000]=7;values[10001]=3;values[10002]=100;
+  const vector={method:'fft',values,x0:0,step:.2};
+  assert.equal(matlabLevel(vector),Math.sqrt(3*4+2*49+3*9));
+  assert.equal(matlabLevel({...vector,method:'psd'}),null);
 });

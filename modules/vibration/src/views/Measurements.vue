@@ -1,8 +1,9 @@
 <script setup>
+import IotInputs from '../components/IotInputs.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Activity, ChevronDown, Download, FileUp, Waves } from '@lucide/vue';
-import { api, downloadFile, formatTime, inputDataLabel, measurementsLabel, may, pretty, t } from '../client.js';
+import { api, issueText, downloadFile, formatTime, inputDataLabel, measurementsLabel, may, pretty, t } from '../client.js';
 import StatusPill from '../components/StatusPill.vue';
 
 const route = useRoute();
@@ -91,12 +92,12 @@ function pick(id) {
 function openAnalysis() {
   router.push({ path: '/analysis', query: { records: selected.value.join(',') } });
 }
-async function downloadConverted(ids) {
+async function downloadConverted(ids,matlab=false) {
   if (exporting.value) return;
   exporting.value = true;
   error.value = '';
-  try { await downloadFile('/measurement-xlsx/' + ids.join(',')); }
-  catch (problem) { error.value = problem.message; }
+  try { await downloadFile('/measurement-xlsx/' + ids.join(',')+(matlab?'?mode=matlab':'')); }
+  catch (problem) { error.value = issueText(problem) || problem.message; }
   finally { exporting.value = false; }
 }
 async function download(id) {
@@ -109,9 +110,11 @@ async function download(id) {
     <div class="page-head">
       <div><h1>{{ t(...measurementsLabel) }}</h1><p>{{ t('Сессийн эх файл, чанар болон шинжилгээнд ашиглах сувгийг сонгоно.', 'Find source files, quality flags and channels for analysis.') }}</p></div>
       <div class="row">
+        <RouterLink class="btn small" to="/iot">{{ t('IoT холболт','IoT connections') }}</RouterLink>
         <RouterLink v-if="may('operator')" class="btn primary" to="/import"><FileUp :size="17"/>{{ t(...inputDataLabel) }}</RouterLink>
       </div>
     </div>
+    <IotInputs measurements @synced="!selected.length && !busy && load()"/>
     <div v-if="error" class="flash error" role="alert">{{ error }}</div>
     <div class="panel">
       <div class="filters">
@@ -166,7 +169,9 @@ async function download(id) {
       </div>
       <div v-if="records.length" class="row" style="margin-top:15px">
         <button class="btn primary" :disabled="!selected.length" @click="openAnalysis"><Activity :size="16"/>{{ t('Шинжилгээнд нээх', 'Open in analysis') }}</button>
+        <RouterLink v-if="may('operator') && selected.length" class="btn" :to="{path:'/research',query:{tab:'training',records:selected.join(',')}}">{{ t('Сургалтад сонгох','Select for training') }}</RouterLink>
         <button class="btn" :disabled="!selected.length || exporting" @click="downloadConverted(selected)"><Download :size="16"/>{{ t('Сонгосныг Excel-ээр татах', 'Download selected as Excel') }}</button>
+        <button v-if="selected.length" class="btn" :disabled="exporting" @click="downloadConverted(selected,true)" :title="t('22 050 Гц · 5 с · VibrationLevel хуудсанд R-ийг гаргана','22,050 Hz · 5 s · R in VibrationLevel')"><Download :size="16"/>MATLAB Excel</button>
         <span class="muted num">{{ selected.length }} / 6 {{ t('сонгосон', 'selected') }}</span>
         <button v-if="cursor" class="btn" @click="load(cursor)">{{ t('Дараагийн мөрүүд', 'Load more') }}</button>
       </div>

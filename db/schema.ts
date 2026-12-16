@@ -709,3 +709,60 @@ export const siteUserProvisioningOutbox = sqliteTable(
     ),
   ],
 );
+
+// IoT registrations are namespaced by the authenticated Vibration workspace.
+export const vibrationIotDevices = sqliteTable("vibration_iot_devices", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").notNull(),
+  deviceId: text("device_id").notNull(),
+  gatewayId: text("gateway_id").notNull(),
+  config: text("config").notNull(),
+  tokenHash: text("token_hash"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, t => [
+  uniqueIndex("viot_workspace_device").on(t.workspaceId,t.deviceId),
+  uniqueIndex("viot_token").on(t.tokenHash),
+]);
+
+export const vibrationIotPoints = sqliteTable("vibration_iot_points", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").notNull(),
+  equipmentId: text("equipment_id").notNull(),
+  pointId: text("point_id").notNull(),
+  binding: text("binding").notNull(),
+  createdAt: text("created_at").notNull(),
+}, t => [uniqueIndex("viot_point_binding").on(t.workspaceId, t.pointId)]);
+
+export const vibrationIotPackets = sqliteTable("vibration_iot_packets", {
+  id: text("id").primaryKey(),
+  device: text("device").notNull(),
+  messageId: text("message_id").notNull(),
+  captured: text("captured").notNull(),
+  received: text("received").notNull(),
+  kind: text("kind").notNull(),
+  fingerprint: text("fingerprint").notNull(),
+  body: text("body").notNull(),
+  rawKey: text("raw_key"),
+  alert: text("alert"),
+  acknowledged: text("acknowledged"),
+  inputState: text("input_state"),
+  streamClass: text("stream_class"),
+  sequence: real("seq_no"),
+  sessionRef: text("session_ref"),
+  gapAfter: real("gap_after"),
+}, t => [
+  uniqueIndex("viot_device_message").on(t.device,t.messageId),
+  index("viot_order").on(t.device,t.captured,t.id),
+  index("viot_sequence").on(t.device, t.sessionRef, t.sequence),
+  index("viot_inputs").on(t.device, t.kind, t.received, t.id),
+  index("viot_received").on(t.device,t.received),
+]);
+
+export const vibrationIotLog = sqliteTable("vibration_iot_log", {
+  id: text("id").primaryKey(),
+  device: text("device").notNull(),
+  action: text("action").notNull(),
+  at: text("at").notNull(),
+  detail: text("detail").notNull(),
+}, t => [index("viot_log_time").on(t.device,t.at)]);

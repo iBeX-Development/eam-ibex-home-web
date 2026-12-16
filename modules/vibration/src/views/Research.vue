@@ -2,6 +2,10 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { formatTime, may, pretty, t } from '../client.js';
+import { Database, FlaskConical, FileUp, Cpu } from '@lucide/vue';
+import FieldTraining from '../components/FieldTraining.vue';
+import ModelRegistry from '../components/ModelRegistry.vue';
+import '../research/lab.css';
 import WorkspaceTabs from '../components/WorkspaceTabs.vue';
 import StatusPill from '../components/StatusPill.vue';
 import catalog from '../research-catalog.json' with { type: 'json' };
@@ -15,13 +19,16 @@ import { nativeTrainingAvailable } from '../research/local-training.js';
 const route = useRoute();
 const router = useRouter();
 const selected = ref(catalog.datasets.some(item => item.source === route.query.dataset) ? route.query.dataset : 'Ottawa');
-const activeTab = computed(() => route.query.tab === 'datasets' ? 'datasets'
+const workspaceTab = computed(() => ['training','models'].includes(route.query.tab));
+const activeTab = computed(() => workspaceTab.value ? route.query.tab : route.query.tab === 'datasets' ? 'datasets'
   : route.query.tab === 'experiments' || route.query.experiment ? 'experiments' : 'datasets');
 const activeGroup = ref('tabular');
 const comparisonScope = ref('all');
 const sectionTabs = computed(() => [
   { id: 'datasets', label: t('Датасет', 'Datasets') },
   { id: 'experiments', label: t('Туршилт', 'Experiments') },
+  { id: 'training', label: t('Загвар сургах', 'Train models') },
+  { id: 'models', label: t('Загварын сан', 'Model registry') },
 ]);
 const trainingAvailable = computed(() => nativeTrainingAvailable() && supportsLocalTraining(selected.value));
 const mode = ref(trainingAvailable.value ? 'fit' : 'evaluate');
@@ -97,6 +104,8 @@ function follow(id) {
   return router.replace({ query: { experiment: id, tab: 'experiments' } });
 }
 function setTab(tab) {
+  if (tab === activeTab.value) return;
+  if (['training','models'].includes(tab)) return router.push({query:{tab}});
   const group = { tab, dataset: selected.value };
   if (experiment.value) group.experiment = experiment.value.id;
   return router.replace({ query: group });
@@ -144,7 +153,8 @@ function reason(job) {
   return error === 'INTERRUPTED' ? t('Браузерын өмнөх ажиллагаа тасарсан. Энэ картыг дахин эхлүүлж болно.', 'The previous browser session ended. Retry this model.') : error;
 }
 
-watch(selected, async (dataset, previous, onCleanup) => {
+watch([selected, workspaceTab], async ([dataset, local], previous, onCleanup) => {
+  if (local) { loadingRelease.value = false; problem.value = ''; return; }
   let active = true;
   onCleanup(() => { active = false; });
   problem.value = '';
@@ -183,9 +193,9 @@ onUnmounted(() => { unsubscribe?.(); openVersion++; });
   <section class="stack research">
     <header class="page-head">
       <div><h1>{{ t('Датасет ба туршилт', 'Datasets and experiments') }}</h1>
-        <p>{{ t('Нэг түгжсэн өгөгдлөөр сонгосон архитектуруудыг тусдаа ажлаар үнэлнэ.', 'Evaluate the selected architectures as separate jobs on one locked dataset.') }}</p>
+        <p>{{ t('Бэлэн загварыг үнэлэх эсвэл өөрийн хэмжилтээр шинэ загвар сургана.', 'Evaluate a ready benchmark or use Train models for your own measurements.') }}</p>
       </div>
-      <span class="pill blue">{{ mode === 'fit' ? t('Python сургалт', 'Python training') : t('Сургасан жингээр үнэлэх', 'Evaluate trained models') }}</span>
+      <span v-if="activeTab==='experiments' && ready" class="pill blue">{{ mode === 'fit' ? t('Python сургалт', 'Python training') : t('Сургасан жингээр үнэлэх', 'Evaluate trained models') }}</span>
     </header>
 
     <div v-if="problem" class="flash error" role="alert">{{ problem }}</div>
@@ -194,8 +204,36 @@ onUnmounted(() => { unsubscribe?.(); openVersion++; });
     <section v-for="tab in sectionTabs" v-show="activeTab===tab.id" :id="'research-panel-' + tab.id" :key="tab.id"
       class="stack" role="tabpanel" :aria-labelledby="'research-' + tab.id">
     <template v-if="activeTab===tab.id">
+    <FieldTraining v-if="activeTab==='training'"/>
+    <ModelRegistry v-else-if="activeTab==='models'"/>
+    <template v-else>
+    <div v-if="activeTab==='datasets'" class="lab-paths">
+      <article class="panel lab-path">
+        <span class="lab-icon"><FlaskConical :size="21"/></span>
+        <div class="stack compact">
+          <h2>{{ t('Файлгүйгээр турших','Run without a file') }}</h2>
+          <p>{{ t('Загваруудыг ижил бичлэгүүд дээр шалгана. Хэмжилтийн санд бичлэг нэмэгдэхгүй.', 'Test trained models on fixed recordings without adding data to Measurements.') }}</p>
+          <div class="row">
+            <RouterLink v-for="(count,id) in {Ottawa:12,CWRU:3}" :key="id" class="btn small" :class="{primary:id==='Ottawa'}"
+              :to="{path:'/research',query:{dataset:id,tab:'experiments'}}">{{ id }} · {{ count }} {{ t('загвар','models') }}</RouterLink>
+          </div>
+        </div>
+      </article>
+      <article v-if="may('operator')" class="panel lab-path">
+        <span class="lab-icon"><Cpu :size="21"/></span>
+        <div class="stack compact">
+          <h2>{{ t('Өөрийн хэмжилтээр сургах','Train with your measurements') }}</h2>
+          <p>{{ t('Хадгалсан долгион, IoT бичлэг сонгож төлөвийг тэмдэглэнэ. Гурван загварын үр дүнг харьцуулна.', 'Label saved waveforms or IoT recordings and compare three models.') }}</p>
+          <div class="row"><button class="btn small" @click="setTab('training')"><Database :size="15"/>{{ t('Хэмжилт сонгох','Select measurements') }}</button>
+            <RouterLink class="btn small" to="/research?tab=training&source=iot">{{ t('Хадгалсан IoT долгион','Saved IoT waveforms') }}</RouterLink>
+            <RouterLink class="btn small" to="/import"><FileUp :size="15"/>{{ t('Файл оруулах','Import files') }}</RouterLink>
+          </div>
+        </div>
+      </article>
+    </div>
     <article class="panel stack research-input" :class="{ 'shared-input': activeTab==='experiments' }">
-      <div class="row spread"><h2>{{ activeTab==='datasets' ? t('Жишиг өгөгдлийн сан', 'Benchmark datasets') : t('Нэгдсэн оролт', 'Shared input') }}</h2><span v-if="activeTab==='experiments' && ready" class="pill green">{{ Object.keys(release.models).length }} / 12 {{ t('боломжтой', 'available') }}</span></div>
+      <div class="row spread"><h2>{{ activeTab==='datasets' ? t('Жишиг өгөгдлийн сан', 'Benchmark datasets') : t('Жишиг багцаар үнэлэх', 'Benchmark evaluation') }}</h2>
+        <button v-if="activeTab==='datasets' && ready" class="btn small" @click="setTab('experiments')">{{ selected }} · {{ t('Туршилт нээх','Open experiment') }}</button><span v-if="activeTab==='experiments' && ready" class="pill green">{{ Object.keys(release.models).length }} / 12 {{ t('боломжтой', 'available') }}</span></div>
       <div class="fields">
         <label class="field"><span>{{ t('Датасет', 'Dataset') }}</span>
           <select v-model="selected" @change="datasetChanged">
@@ -235,7 +273,10 @@ onUnmounted(() => { unsubscribe?.(); openVersion++; });
         </div>
       </template>
       <p v-else-if="loadingRelease" class="muted" role="status">{{ t('Үнэлгээний багцыг уншиж байна…', 'Loading the evaluation package…') }}</p>
-      <p v-else-if="!hasBenchmark(selected)" class="flash warn">{{ t('Үнэлгээний багц бэлтгэж байна.', 'Awaiting an evaluation package.') }} {{ t(datasets.release_condition_mn, datasets.release_condition) }}</p>
+      <div v-else-if="!hasBenchmark(selected)" class="flash warn stack compact">
+        <p>{{ t('Энэ хувилбарын үнэлгээний багц хараахан бэлэн болоогүй.', 'This version has no executable benchmark yet.') }} {{ t(datasets.release_condition_mn, datasets.release_condition) }}</p>
+        <div class="row"><button v-for="id in ['Ottawa','CWRU']" :key="id" class="btn small" @click="selected=id; datasetChanged()">{{ id }} · {{ t('Үнэлэхэд бэлэн','Ready') }}</button></div>
+      </div>
       <details class="research-details">
         <summary>{{ t('Өгөгдлийн эх, хувилбар, хэш', 'Dataset source, version and hashes') }}</summary>
         <div class="stack compact">
@@ -254,6 +295,8 @@ onUnmounted(() => { unsubscribe?.(); openVersion++; });
             <p>{{ t('Протоколын SHA-256', 'Protocol SHA-256') }} <code>{{ release.protocol.sha256 }}</code></p>
             <p>{{ t('DSP профайлын SHA-256', 'DSP profile SHA-256') }} <code>{{ release.dsp.sha256 }}</code></p>
           </template>
+          <p class="muted">{{ t('Нийлүүлэгчийн сайтаас татсан файлаа «Оролт ба Дата» хэсэгт шинжилгээнд оруулна. Файл автоматаар татахгүй.', 'Download a file from the provider and import it in Inputs & Data. Downloads are manual.') }}</p>
+          <RouterLink v-if="may('operator')" class="link" to="/import">{{ t('Оролт ба Дата','Inputs & Data') }}</RouterLink>
           <a class="link" :href="datasets.provider" target="_blank" rel="noopener noreferrer">{{ t('Өгөгдөл нийлүүлэгч', 'Dataset provider') }}</a>
         </div>
       </details>
@@ -264,7 +307,7 @@ onUnmounted(() => { unsubscribe?.(); openVersion++; });
         <thead><tr><th>{{ t('Датасет', 'Dataset') }}</th><th>{{ t('Хувилбар', 'Version') }}</th><th>{{ t('Лиценз', 'License') }}</th><th>{{ t('Төлөв', 'Readiness') }}</th></tr></thead>
         <tbody><tr v-for="dataset in catalog.datasets" :key="dataset.source">
           <td><button type="button" class="btn small" @click="selected=dataset.source; datasetChanged()">{{ dataset.source }}</button></td><td>{{ dataset.pinned_version }}</td><td>{{ dataset.license_record }}</td>
-          <td>{{ hasBenchmark(dataset.source) ? t('Үнэлэхэд бэлэн', 'Evaluation ready') : t('Багц бэлтгэж байна', 'Package pending') }}</td>
+          <td><span class="pill" :class="hasBenchmark(dataset.source)?'green':'amber'">{{ hasBenchmark(dataset.source) ? t('Үнэлэхэд бэлэн', 'Evaluation ready') : t('Багц хүлээгдэж байна', 'Package pending') }}</span></td>
         </tr></tbody>
       </table></div>
     </article>
@@ -385,6 +428,7 @@ onUnmounted(() => { unsubscribe?.(); openVersion++; });
         </p>
       </div>
     </article>
+    </template>
     </template>
     </template>
     </section>

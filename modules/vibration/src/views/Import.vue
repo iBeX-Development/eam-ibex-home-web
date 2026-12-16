@@ -1,4 +1,5 @@
 <script setup>
+import IotInputs from '../components/IotInputs.vue';
 import { modulePath } from '../module-paths.js';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -449,8 +450,9 @@ onMounted(async () => {
     <header class="page-head">
       <div><h1>{{ revision ? t('Импортын зураглал засах', 'Revise import mapping') : t(...inputDataLabel) }}</h1>
         <p>{{ t('Эх файл, дохионы төрөл, суваг ба нэгжийг шалгаж хадгална.', 'Inspect the source, signal type, channels and units before saving.') }}</p></div>
-      <RouterLink class="btn" to="/measurements">{{ t('Хэмжилтүүд', 'Measurements') }}</RouterLink>
+      <div class="row"><RouterLink class="btn small" to="/iot">{{ t('IoT холболт','IoT connections') }}</RouterLink><RouterLink class="btn" to="/measurements">{{ t('Хэмжилтүүд', 'Measurements') }}</RouterLink></div>
     </header>
+    <IotInputs v-if="!revision&&!recoveredImport"/>
     <div v-if="error" class="flash error" role="alert">{{ error }}</div>
     <div v-if="!may('operator')" class="flash error">{{ t('Импорт хийх эрх шаардлагатай.', 'Import permission is required.') }}</div>
     <div v-else-if="recoveredImport" class="panel stack">

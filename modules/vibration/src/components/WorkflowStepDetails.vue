@@ -1,6 +1,6 @@
 <script setup>
 import { ArrowDownRight, CornerUpLeft } from '@lucide/vue';
-import { t } from '../client.js';
+import { t, may, auth } from '../client.js';
 
 defineProps({
   step: { type: Object, required: true },
@@ -29,7 +29,8 @@ const fields = [
         <dd>{{ t(...step[field.key]) }}</dd>
       </div>
     </dl>
-    <div v-if="stepTarget || flowTarget" class="workflow-inspector-actions">
+    <div v-if="stepTarget || flowTarget || step.open" class="workflow-inspector-actions">
+      <RouterLink v-if="step.open && auth.status==='signed-in' && (!step.role||may(step.role))" :to="step.open" class="btn small primary">{{ t(...step.title) }}</RouterLink>
       <button v-if="stepTarget" type="button" class="btn small" @click="$emit('select-step', stepTarget.id)">
         <CornerUpLeft v-if="step.returnTo" :size="15" aria-hidden="true"/>
         <ArrowDownRight v-else :size="15" aria-hidden="true"/>

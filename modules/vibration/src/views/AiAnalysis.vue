@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { BrainCircuit } from '@lucide/vue';
+import ApprovedModel from '../components/ApprovedModel.vue';
 import { api, formatTime, t } from '../client.js';
 import AiReportAssistant from '../components/AiReportAssistant.vue';
 
@@ -83,6 +84,7 @@ async function addToConclusion(draft) {
       <h1 class="row"><BrainCircuit :size="23" aria-hidden="true"/>{{ t('AI шинжилгээ', 'AI analysis') }}</h1>
     </header>
     <div v-if="error" class="flash error" role="alert">{{ error }}</div>
+    <ApprovedModel/>
     <div class="ai-workspace">
       <section class="panel stack compact" aria-labelledby="ai-selection-title">
         <div class="row spread">

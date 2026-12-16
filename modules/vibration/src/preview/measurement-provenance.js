@@ -1,3 +1,5 @@
+export const referenceSha = '9472d30c494f32d70cb19f26e0da8926be6b5ac9d11f0b178ab29296fb7756dc';
+
 export const provenanceFields = [
   ['specimenId', 'specimen_id', 160], ['faultLabel', 'fault_label', 80],
   ['labelConfidence', 'label_confidence', 100], ['faultLabelRef', 'fault_label_ref', 360],

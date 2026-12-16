@@ -8,6 +8,20 @@
       "when": 1790750215156,
       "tag": "0000_charming_mentallo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797312862259,
+      "tag": "0001_viot",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797324913312,
+      "tag": "0002_viot_intake",
+      "breakpoints": true
     }
   ]
 }

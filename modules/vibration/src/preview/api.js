@@ -1,6 +1,7 @@
+import { withoutFields } from './metadata.js';
 import { requireStorage } from './storage-budget.js';
-import { measurementProvenance } from './measurement-provenance.js';
-import { checkedIds, decisionEvidence, evidenceFor, reviewEvidence } from './review-evidence.js';
+import { measurementProvenance, referenceSha } from './measurement-provenance.js';
+import { checkedIds, decisionEvidence, reviewEvidence } from './review-evidence.js';
 import { assessmentStates, applicableEvidence, isConformance } from './standard-assessment.js';
 import { canonicalJson, sameFingerprint, timestamp } from './input-validation.js';
 import { linkRemeasure } from './remeasure.js';
@@ -8,7 +9,7 @@ import { calibrationApplies, calibrationRangeFlags } from './calibration.js';
 import { version } from '../build-info.js';
 import { advancedMethods, supportedMethods } from './advanced-dsp.js';
 import { DEFAULT_BANDS, MAX_FILE_BYTES } from './dsp.js';
-import { dspProfileIssues, dspProfileName, V47_FFT, V47_MATLAB, isV47Profile } from './dsp-profiles.js';
+import { isMatlab, matlabIssue, recommendedProfile, requiresMeasuredRpm, dspProfileIssues, dspProfileName, V47_FFT, V47_MATLAB, isV47Profile } from './dsp-profiles.js';
 import { auditEntry as audit, countIndexed, countRows, datedPage, findIndexed, get, list, listIndexed, monitoringStore,
   requireWorkspaceRole, serialize, workspaceActor, write } from './store.js';
 import { calculate } from './worker-client.js';
@@ -22,24 +23,14 @@ import { bearingEntry, bearingReferenceFile, referenceList, writeReference, refe
 import { reportAiAttachment, reportAiEvidence } from './report-ai.js';
 import { operatingModeKey } from './migration-format.js';
 
-const catalog = [
-  { id: 'P-01', code: 'P-01', name: 'Насос P-01', category: 'Суурин насос', categoryCode: 'stationary_pump_compressor', manufacturer: 'Жишиг лаборатори',
-    model: 'Drive A', description: 'Суурин төхөөрөмжийн туршилтын цэг' },
-  { id: 'M-03', code: 'M-03', name: 'Хөдөлгүүр M-03', category: 'Цахилгаан хөдөлгүүр', categoryCode: 'test_bench', manufacturer: 'Жишиг лаборатори',
-    model: 'Motor B', description: 'Хөдөлгүүрийн хэмжилтийн лавлагаа' },
-];
-const points = [
-  { id: 'P01-M1', equipmentId: 'P-01', code: 'М1', name: 'Хөтлөгч талын холхивч', axis: 'Radial', shaftId: 'P-01-shaft', shaftName: 'Насосны гол', sensorLabel: 'ACC-01' },
-  { id: 'P01-M2', equipmentId: 'P-01', code: 'М2', name: 'Эсрэг талын холхивч', axis: 'Axial', shaftId: 'P-01-shaft', shaftName: 'Насосны гол', sensorLabel: 'ACC-02' },
-  { id: 'M03-A1', equipmentId: 'M-03', code: 'А1', name: 'Хөдөлгүүрийн урд цэг', axis: 'Radial', shaftId: 'M-03-shaft', shaftName: 'Хөдөлгүүрийн гол', sensorLabel: 'ACC-03' },
-];
+import { catalog, points } from '../measurement-points.js';
 const profiles = [
   { id: 'hann-welch-v1', version: 1, fftWindow: 'hann-symmetric', welchSamples: 4096 },
   { id: V47_FFT, version: 1, fftWindow: 'rectangular', welchSamples: 4096 },
   { id: V47_MATLAB, version: 1, fftWindow: 'rectangular', welchSamples: 4096 },
   { id: 'matlab-five-second-v1', legacy: true, version: 1, fftWindow: 'rectangular', welchSamples: 4096 },
 ].map(profile => ({ ...profile, name: dspProfileName(profile.id) }));
-const referenceSha = '9472d30c494f32d70cb19f26e0da8926be6b5ac9d11f0b178ab29296fb7756dc';
+
 const allEquipment = async () => [...catalog, ...await list('equipment')];
 const allPoints = async () => [...points, ...await list('points')];
 const assetById = async id => catalog.find(item => item.id === id) ?? await get('equipment', id);
@@ -153,7 +144,7 @@ async function importFile(file, manifest, key, original = null, speedFile = null
   if (previous) {
     if (!sameFingerprint(previous.fingerprint, identity)) throw failure('Ижил түлхүүртэй импортын агуулга зөрлөө. / The import key has different input.', 'IDEMPOTENCY_MISMATCH', 409);
     if (previous.status === 'VALIDATING') return resumeImport(previous.id);
-    if (previous.status !== 'REJECTED' || !manifest.legacy
+    if (previous.status !== 'REJECTED' || (!manifest.legacy && !manifest.iot)
       || !recoverableImportIssues.includes(previous.issue?.code)) return previous;
   }
   const stagedSession = sessionDraft
@@ -199,14 +190,18 @@ async function completeImport(meta, pending, session, original, priorAttempt = n
     return state;
   }
   const inputRevisionId = uid();
-  const channels = result.channels.map(({ signal, ...item }) => item);
+  const channels = result.channels.map(channel => withoutFields(channel,'signal'));
   const qualityFlags = [...result.flags, ...(result.kind === 'waveform' ? calibrationRangeFlags(result.channels, calibration) : [])];
+  const synthetic = sourceSha256 === referenceSha || manifest.iot?.synthetic;
+  if(Array.isArray(manifest.iot?.flags) && manifest.iot.flags.length){
+    qualityFlags.push({code:'IOT_QUALITY',detail:'IoT · '+manifest.iot.flags.slice(0,10).join(', ')});
+  }
   const item = {
     id: original?.id ?? uid(), createdAt: original?.createdAt ?? now(),
     inputRevisionId, version: (original?.version ?? 0) + 1, sessionId: session.id, sessionName: session.name,
     pointId: point.id, pointCode: point.code, pointName: point.name, equipmentId: asset.id, equipmentCode: asset.code,
     equipmentName: asset.name, manufacturer: asset.manufacturer, model: asset.model, equipmentCategory: asset.categoryCode, measuredAt: session.measuredAt, operatingMode: session.operatingMode, loadCondition: session.loadCondition,
-    sampleCount: result.sampleCount, sampleRate: result.sampleRate, rpm: result.rpm, rpmSource: result.rpmSource,
+    sampleCount: result.sampleCount, sampleRate: result.sampleRate, rpm: manifest.iot?.measuredRpm ?? result.rpm, rpmSource: manifest.iot?.rpmSource ?? result.rpmSource,
     signalKind: result.kind, sourceFormat: result.format, amplitudeScale: result.scale, timeOrigin: result.timeOrigin,
     sourcePath: manifest.sourcePath ?? file.name, sheet: manifest.sheet ?? null, importBatchId: manifest.importBatchId ?? null,
     sourceDataset: manifest.sourceDataset ?? null, sourceArchive: manifest.sourceArchive ?? null,
@@ -214,8 +209,8 @@ async function completeImport(meta, pending, session, original, priorAttempt = n
     ...measurementProvenance(manifest.provenance, manifest, original?.manifest?.provenance, original),
     speedSource: speedSha256 ? { sha256: speedSha256, filename: speedFile.name } : null,
     attachments: Array.isArray(manifest.attachments) ? manifest.attachments : [],
-    qualityStatus: sourceSha256 === referenceSha || qualityFlags.length ? 'limited' : result.quality,
-    qualityNote: sourceSha256 === referenceSha ? 'Нийлэг жишиг дохио. Талбайн хэмжилт, калибровк, баталгаажсан гэмтлийн шошго байхгүй.' : null,
+    qualityStatus: synthetic || qualityFlags.length ? 'limited' : result.quality,
+    qualityNote: synthetic ? 'Нийлэг жишиг дохио. Талбайн хэмжилт, калибровк, баталгаажсан гэмтлийн шошго байхгүй.' : null,
     flags: qualityFlags, allowedAnalyses: result.methods, uniformRanges: result.ranges, manifest,
     shaftName: point.shaftName, shaftId: point.shaftId, sensorLabel: point.sensorLabel,
     sensorId, calibration,
@@ -304,11 +299,9 @@ async function runAnalysis(body, previousRun = null) {
     const first = range?.firstSample ?? 0;
     const count = range?.sampleCount ?? reading.sampleCount;
     const direct = reading.signalKind && reading.signalKind !== 'waveform';
-    if ((profile.id === V47_MATLAB || profile.id === 'matlab-five-second-v1') && methods.includes('fft') && (first !== 0 || count !== reading.sampleCount)) {
-      throw failure('MATLAB профайл бүтэн жигд цувааны дундаж болон эхний 5 секундийг ашиглана.', 'MATLAB_FULL_RECORD_REQUIRED');
-    }
-    if (profile.id === V47_MATLAB && methods.includes('fft') && reading.sampleRate !== 22050) {
-      throw failure(dspProfileIssues.V47_SAMPLE_RATE_REQUIRED.join(' / '), 'V47_SAMPLE_RATE_REQUIRED');
+    if (isMatlab(profile.id) && methods.includes('fft')) {
+      const issue = (first!==0 || count!==reading.sampleCount) ? 'MATLAB_FULL_RECORD_REQUIRED' : matlabIssue(reading);
+      if (issue) throw failure(dspProfileIssues[issue].join(' / '), issue);
     }
     if (isV47Profile(profile.id) && methods.includes('fft') && (first !== 0 || count !== reading.sampleCount)) {
       throw failure(dspProfileIssues.V47_FULL_RECORD_REQUIRED.join(' / '), 'V47_FULL_RECORD_REQUIRED');
@@ -325,8 +318,8 @@ async function runAnalysis(body, previousRun = null) {
     }
     const setting = speedSettings.find(row => row.channelId === channelId);
     if (setting?.rpm != null && !validRpm(setting.rpm)) throw failure('Цувааны RPM 0-ээс их байна.', 'INVALID_RPM');
-    const rpm = setting?.rpm ?? body.commonRpm ?? reading.rpm;
-    if (isV47Profile(profile.id) && !validRpm(rpm)) {
+    const rpm = setting?.rpm ?? body.commonRpm ?? (reading.rpm > 0 ? reading.rpm : null);
+    if (requiresMeasuredRpm(profile.id,setting?.bearingId) && !validRpm(rpm)) {
       throw failure(dspProfileIssues.V47_RPM_REQUIRED.join(' / '), 'V47_RPM_REQUIRED');
     }
     const rpmSource = setting?.rpm != null ? 'channel_override' : body.commonRpm != null ? 'common_override' : reading.rpmSource;
@@ -354,7 +347,7 @@ async function runAnalysis(body, previousRun = null) {
       pointId: reading.pointId, equipmentId: reading.equipmentId, pointCode: reading.pointCode, pointName: reading.pointName,
       equipmentCategory: reading.equipmentCategory, operatingMode: reading.operatingMode, loadCondition: reading.loadCondition,
       calibrationRef: reading.calibrationRef, calibration: reading.calibration,
-      synthetic: reading.sourceSha256 === referenceSha, sourceDataset: reading.sourceDataset ?? null, sensorId: reading.sensorId, sourceColumn: channel.sourceColumn,
+      synthetic: reading.sourceSha256 === referenceSha || !!reading.manifest?.iot?.synthetic, sourceDataset: reading.sourceDataset ?? null, sensorId: reading.sensorId, sourceColumn: channel.sourceColumn,
       shaftId: reading.shaftId ?? (await pointById(reading.pointId))?.shaftId, shaftName: reading.shaftName, filename: reading.filename, sourceSha256: reading.sourceSha256,
     });
   }
@@ -405,7 +398,7 @@ async function completeAnalysis(run, message, controller) {
       const finished = { ...latest, status, issue: problem, leaseUntil: null,
         attempts: latest.attempts.map((attempt, index) => index === latest.attempts.length - 1
           ? { ...attempt, status, issue: problem, endedAt } : attempt),
-        series: series.map(({ values, axis, ...meta }) => meta),
+        series: series.map(item => withoutFields(item,'values','axis')),
         evidence: problem ? [] : computed.evidence.map(item => ({ ...item, analysisId: latest.id })) };
       await write([['runs', finished], ...series.map(item => ['series', { ...item, analysisId: latest.id,
         maximum: item.xUnit === 'Hz' ? vectorMaximum(item.values) : null }]),
@@ -669,7 +662,7 @@ function reportView(report, size) {
     versionId: version.id, version: version.number, status: version.status, approvedAt: version.approvedAt,
     approvedBy: version.approvedBy, approvedById: version.approvedById, snapshotSha256: version.snapshotSha256, snapshot: version.snapshot,
     analysisIds: version.snapshot.analyses.map(a => a.id), decisionIds: version.snapshot.decisions.map(d => d.id),
-    versions: [...report.versions].reverse().map(({ snapshot, snapshotSha256, ...meta }) => meta) };
+    versions: [...report.versions].reverse().map(item => withoutFields(item,'snapshot','snapshotSha256')) };
 }
 
 async function saveReport(body) {
@@ -689,8 +682,7 @@ async function saveReport(body) {
     if (referenceId) {
       const referenceEntry = await get('standards', referenceId);
       if (referenceEntry?.status === 'active') {
-        const { history, key, ...details } = referenceEntry;
-        reference = details;
+        reference = withoutFields(referenceEntry,'history','key');
       } else if (previousReference?.id === referenceId) reference = previousReference;
       else throw failure('Стандартын идэвхтэй хувилбар сонгоно уу.', 'REFERENCE_UNAVAILABLE');
     }
@@ -772,12 +764,19 @@ async function prepareExport(report, body) {
   return { id, jobId };
 }
 
-async function exportMeasurements(ids, lang) {
+async function exportMeasurements(ids, lang, matlab=false) {
   const requested = [...new Set(ids)];
   if (!requested.length || requested.length > 6) throw failure('Нэгээс зургаан хэмжилт сонгоно уу.', 'EXPORT_SELECTION_INVALID');
   const entries = [];
-  for (const id of requested) {
-    const item = await record(id);
+  const items=await Promise.all(requested.map(id=>record(id)));
+  const chosen=matlab ? V47_MATLAB : recommendedProfile(items);
+  if(isMatlab(chosen)){
+    for(const item of items){
+      const problem=matlabIssue(item) || (!item.allowedAnalyses.includes('fft') && 'MATLAB_WAVE_REQUIRED');
+      if(problem)throw failure(dspProfileIssues[problem].join(' / '),problem);
+    }
+  }
+  for (const item of items) {
     const method = ['fft', 'spectrum', 'imported_psd', 'trend'].find(value => item.allowedAnalyses.includes(value));
     if (!method) throw failure(item.filename + ': хөрвүүлсэн цуваа үүсгэх нөхцөл хангагдаагүй байна.', 'CONVERSION_UNAVAILABLE');
     const stored = checked(await get('signals', item.inputRevisionId));
@@ -789,8 +788,7 @@ async function exportMeasurements(ids, lang) {
       channelId: channel.id, unit: channel.unit, time: stored.time.subarray(from, to), rate: item.sampleRate,
       scale: item.amplitudeScale, values: channel.signal.subarray(from, to),
     }));
-    const profileId = method === 'fft' && from === 0 && to === item.sampleCount && to >= 5 * item.sampleRate
-      ? item.manifest.analysisProfile ?? profiles[0].id : profiles[0].id;
+    const profileId = chosen;
     const { series } = await calculate({ type: 'ANALYSIS', inputs, methods: [method], bands: [], profileId });
     entries.push({ record: item, vectors: series, range, profileId });
   }
@@ -986,6 +984,23 @@ async function routeRead(group, id, action, query) {
   throw notFound();
 }
 
+// A generic edit can change mapping but cannot clear the original packet flags.
+export async function refreshIotEvidence(recordId,baseRevisionId,packet,certificate) {
+  requireWorkspaceRole('operator');
+  return serialize(async()=>{
+    const original=await record(recordId);
+    if(original.inputRevisionId!==baseRevisionId)throw failure('Хэмжилтийг дахин нээнэ үү. / Reopen this measurement.','REVISION_CHANGED',412);
+    const capture=original.manifest?.iot;
+    if(!capture || capture.packetId!==packet.id || capture.registration!==packet.device ||
+       original.sourceSha256!==packet.wave?.sha256)throw failure('IoT багц зөрсөн. / Packet mismatch.','PACKET_CONFLICT',409);
+    const flags=packet.resolved ? capture.flags.filter(f=>f!=='sequence_gap') : capture.flags;
+    const manifest={...original.manifest,iot:{...capture,flags},...(certificate?{calibrationId:certificate}:{})};
+    const source=checked(await get('sources',original.sourceSha256));
+    const file=new File([source.blob],original.filename,{type:source.blob.type});
+    const speed=original.speedSource?new File([checked(await get('sources',original.speedSource.sha256)).blob],original.speedSource.filename):null;
+    return importFile(file,manifest,'iot-review-'+baseRevisionId,original,speed);
+  });
+}
 async function routeWrite(group, id, action, body, idempotencyKey) {
   if (group === 'storage' && id === 'clean') return (await import('./storage-maintenance.js')).temporaryStorage(true);
   if (group === 'backup' && ['inspect', 'restore'].includes(id)) {
@@ -1071,6 +1086,9 @@ async function routeWrite(group, id, action, body, idempotencyKey) {
     body.get('speedFile'), null, body.has('session') ? JSON.parse(body.get('session')) : null);
   if (group === 'records' && action === 'revisions') {
     const original = await record(id);
+    if (original.manifest?.iot) {
+      body.manifest = { ...body.manifest, iot: original.manifest.iot, sensorId: original.sensorId, rpm: original.manifest.rpm };
+    }
     if (original.inputRevisionId !== body.baseRevisionId) throw failure('Шинэ хувилбараа дахин нээнэ үү.', 'REVISION_CHANGED', 412);
     const source = checked(await get('sources', original.sourceSha256));
     const speedFile = original.speedSource ? new File(
@@ -1139,7 +1157,7 @@ export async function readBrowserFile(route) {
   }
   if (group === 'bearings' || group === 'standards') return referenceFile(group, id);
   if (group === 'analysis-xlsx') return exportAnalysis(id, kind, new URLSearchParams(params));
-  if (group === 'measurement-xlsx') return exportMeasurements(id?.split(',').filter(Boolean) ?? [], new URLSearchParams(params).get('lang'));
+  if (group === 'measurement-xlsx') return exportMeasurements(id?.split(',').filter(Boolean) ?? [], new URLSearchParams(params).get('lang'), new URLSearchParams(params).get('mode')==='matlab');
   if (group === 'exports') {
     const item = checked(await get('exports', id));
     return { blob: item.blob, name: item.name };

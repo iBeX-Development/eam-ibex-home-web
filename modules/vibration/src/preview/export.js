@@ -1,6 +1,6 @@
 import { modulePath } from '../module-paths.js';
 import { measurementProvenance } from './measurement-provenance.js';
-import { dspProfileName } from './dsp-profiles.js';
+import { dspProfileName, isMatlab, matlabLevel } from './dsp-profiles.js';
 import { operatingModeName } from './migration-format.js';
 import { evidenceName } from './evidence-name.js';
 import { flagText } from './measurement-issues.js';
@@ -186,6 +186,19 @@ export function convertedWorkbook(entries, view = {}) {
         bearing?.sheet, bearing?.sourceRow, bearing?.issue]);
       tables.push({ name: sheetLabel, rows: rows(), chart: first.xUnit === 'Hz' ? { count: to - from, unit: first.yUnit, channels: record.channels, view } : null });
     }
+  }
+  // Keep full, lossless series (including DC) on the regular sheets. The companion
+  // sheet deliberately follows the MATLAB workbook layout: C2=R, C3=name, C4=0.2 Hz.
+  const columns=entries.flatMap(({record,vectors,profileId})=>isMatlab(profileId)
+    ? vectors.map((v,i)=>({record,v,channel:record.channels[i],level:matlabLevel(v)})).filter(c=>c.level!=null) : []);
+  if(columns.length){
+    function* compatibility(){
+      yield ['call_get_FFT.m', label('Суваг · нэгж','Channel · unit'), ...columns.map(c=>c.channel.name+' · '+c.channel.unit)];
+      yield ['R · 0.2–2000.2 Hz', label('Скриптийн R · нийт RMS-ээс ялгаатай','Script R · distinct from overall RMS'), ...columns.map(c=>c.level)];
+      yield ['Hz', label('Эх файл','Source file'), ...columns.map(c=>c.record.filename)];
+      for(let k=1;k<55126;k++) yield [k/5,'',...columns.map(c=>c.v.values[k])];
+    }
+    tables.push({name:'VibrationLevel',rows:compatibility()});
   }
   return workbook(tables);
 }

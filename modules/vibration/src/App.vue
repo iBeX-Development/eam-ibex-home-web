@@ -2,11 +2,17 @@
 import { modulePath, withinHome } from './module-paths.js';
 import { computed, nextTick, provide, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { BrainCircuit, LayoutDashboard, FileChartColumn, FlaskConical, FileUp, LogIn, Radio, Settings, UserRound } from '@lucide/vue';
+import { BrainCircuit, LayoutDashboard, FileChartColumn, FlaskConical, FileUp, LogIn, Router as Gateway, Radio, Settings, UserRound } from '@lucide/vue';
 import { auth, inputDataLabel, measurementsLabel, may, prefs, setPreference, signInUrl, t } from './client.js';
 import V47Icon from './components/V47Icon.vue';
 
 const route = useRoute();
+watch(()=>may('operator'),(enabled,_,onCleanup)=>{
+  if(!enabled)return;
+  let cancelled=false,stop;
+  onCleanup(()=>{cancelled=true;stop?.();});
+  import('./iot-client.js').then(({startWaveSync})=>{if(!cancelled)stop=startWaveSync();});
+},{immediate:true});
 const areas = [
   { to: '/analysis', label: ['Спектрийн шинжилгээ', 'Spectrum analysis'], symbol: 'activity' },
   { to: '/import', label: inputDataLabel, icon: FileUp, role: 'operator' },
@@ -16,6 +22,7 @@ const areas = [
   { to: '/reviews', label: ['Шинжээчийн хяналт', 'Expert review'], symbol: 'clipboard-check' },
   { to: '/overview', label: ['Тойм', 'Overview'], icon: LayoutDashboard },
   { to: '/research', label: ['Датасет ба туршилт', 'Datasets and experiments'], icon: FlaskConical },
+  { to: '/iot', label: ['IoT холболт', 'IoT connections'], icon: Gateway },
   { to: '/monitoring', label: ['Мониторинг', 'Monitoring'], icon: Radio },
   { to: '/reports', label: ['Тайлан ба стандарт', 'Reports & standards'], icon: FileChartColumn },
   { to: '/ai-analysis', label: ['AI шинжилгээ', 'AI analysis'], icon: BrainCircuit, role: 'analyst' },

@@ -4,15 +4,21 @@ import { useRoute } from 'vue-router';
 import { ArrowLeft, ArrowRight, BrainCircuit, Pause, Play } from '@lucide/vue';
 import { auth, inputDataLabel, measurementsLabel, loadAccount, may, signInUrl, t } from '../client.js';
 import WorkflowIcon from '../components/WorkflowIcon.vue';
-import { drawFlowsheet, flowLinkKinds } from '../flowsheet-layout.js';
+import { drawFlowsheet, trainingPositions, inPathway, flowLinkKinds, workflowLinks } from '../flowsheet-layout.js';
 import '../flowsheet.css';
 
 const WorkflowDetail = defineAsyncComponent(() => import('../components/WorkflowDetail.vue'));
 const route = useRoute();
 
 const steps = [
+  { id: 'equipment', to: '/assets', row: 1, column: 1, tone: 'reference', title: ['Төхөөрөмж', 'Equipment'],
+    detail: ['Цэг, мэдрэгч, калибровк', 'Points, sensors, calibration'],
+    relation: ['→ IoT холболт', '→ IoT connections'] },
+  { id: 'iot', to: '/iot', row: 1, column: 2, tone: 'reference', title: ['IoT холболт', 'IoT connections'],
+    detail: ['Мэдрэгч, тренд, XYZ долгион', 'Sensors, trends, XYZ waveform'],
+    relation: ['→ Оролт ба Дата', '→ Inputs & Data'] },
   { id: 'input', to: '/import', row: 2, column: 1, title: inputDataLabel,
-    detail: ['Файл, суваг, нэгж', 'Files, channels, units'] },
+    detail: ['IoT, файл, суваг, нэгж', 'IoT, files, channels, units'] },
   { id: 'quality', to: '/import', row: 2, column: 2, title: ['Чанарын шалгалт', 'Quality checks'],
     detail: ['Fs, хугацаа, калибровк', 'Sample rate, time, calibration'] },
   { id: 'measurements', to: '/measurements', row: 2, column: 3, title: measurementsLabel,
@@ -22,15 +28,12 @@ const steps = [
   { id: 'review', to: '/reviews', row: 2, column: 5, title: ['Шинжээчийн хяналт', 'Expert review'],
     detail: ['Нотолгоо, шийдвэр', 'Evidence and decisions'] },
   { id: 'ai', to: '/ai-analysis', row: 1, column: 5, tone: 'ai', animateBorder: true, title: ['AI шинжилгээ', 'AI analysis'],
-    detail: ['Баталсан нотолгоо, дүгнэлтийн санал', 'Approved evidence, suggested findings'] },
+    detail: ['Загварын үнэлгээ, LLM тайлбар', 'Model scoring and LLM interpretation'] },
   { id: 'report', to: '/reports', row: 2, column: 6, title: ['Тайлан ба стандарт', 'Reports & standards'],
     detail: ['Дүгнэлт, хувилбар', 'Findings and versions'] },
-  { id: 'equipment', to: '/assets', row: 1, column: 1, tone: 'reference', title: ['Төхөөрөмж', 'Equipment'],
-    detail: ['Цэг, мэдрэгч, калибровк', 'Points, sensors, calibration'],
-    relation: ['→ Оролт ба Дата', '→ Inputs & Data'] },
-  { id: 'datasets', to: '/research', row: 1, column: 2, tone: 'dataset', title: ['Датасет ба туршилт', 'Datasets and experiments'],
-    detail: ['Хувилбар, үр дүн', 'Versions and results'],
-    relation: ['Сонгосон файл → Оролт', 'Selected file → Inputs'] },
+  { id: 'datasets', to: '/research', row: 1, column: 3, tone: 'dataset', title: ['Датасет ба туршилт', 'Datasets and experiments'],
+    detail: ['Хадгалсан XYZ, сургалт, үнэлгээ', 'Saved XYZ, training and evaluation'],
+    relation: ['Хадгалсан XYZ эсвэл бэлэн багц', 'Saved XYZ or benchmark'] },
   { id: 'catalogue', to: '/bearings', row: 1, column: 4, tone: 'reference', title: ['Холхивчны каталог', 'Bearing catalogue'],
     detail: ['Загвар, лавлах давтамж', 'Models and fault frequencies'],
     relation: ['→ Спектрийн шинжилгээ', '→ Spectrum analysis'] },
@@ -41,13 +44,13 @@ const steps = [
     detail: ['Хэмжилт, ажил, хяналтын төлөв', 'Measurements, jobs, review status'],
     relation: ['← Хэмжилт, шинжилгээ', '← Measurements, analysis'] },
   { id: 'monitoring', to: '/monitoring', row: 3, column: 4, title: ['Мониторинг', 'Monitoring'],
-    detail: ['Хадгалсан PSD-ийн RMS тренд', 'RMS trend from saved PSD'],
-    relation: ['← Спектрийн шинжилгээ', '← Spectrum analysis'] },
+    detail: ['IoT тренд, PSD, загварын үнэлгээ', 'IoT trends, PSD and model scores'],
+    relation: ['← Хэмжилтүүд, спектр', '← Measurements, spectrum'] },
   { id: 'excel', to: '/analysis', row: 3, column: 5, tone: 'reference', title: ['Excel экспорт', 'Excel export'],
-    detail: ['Сонгосон спектрийн цуваа', 'Selected spectrum series'],
+    detail: ['Хэмжилт, спектр, тайлан', 'Measurements, spectra and reports'],
     relation: ['← Спектрийн шинжилгээ', '← Spectrum analysis'] },
   { id: 'admin', to: '/settings/admin', row: 3, column: 2, role: 'admin', tone: 'admin', title: ['Удирдлага', 'Administration'],
-    detail: ['Аудит, нөөцлөлт, сэргээх', 'Audit, backup, restore'],
+    detail: ['Аудит, браузерын нөөц, сэргээх', 'Audit, local backup and restore'],
     relation: ['← Хэмжилтийн бүртгэл', '← Measurement records'] },
 ];
 const visibleSteps = computed(() => steps.filter(step => !step.role || may(step.role)));
@@ -63,10 +66,34 @@ const overviewQuery = computed(() => {
 const legend = [
   { kind: 'main', label: ['Үндсэн урсгал', 'Main workflow'] },
   { kind: 'branch', label: ['Лавлах ба салбар', 'References and branches'] },
+  { kind:'dataset', label:['Датасет ба загвар','Data and models'] },
   { kind: 'ai', label: ['AI шинжилгээ', 'AI analysis'] },
   { kind: 'feedback', label: ['Засвар, давтан хэмжилт', 'Correction and repeat measurement'] },
 ];
 
+const trainingNotes={
+  iot:['Тренд эсвэл XYZ долгион хүлээн авна','Receive a trend or an XYZ waveform'],
+  input:['XYZ долгионы суваг, нэгжийг шалгана','Check XYZ channels and units'],
+  measurements:['Хадгалсан долгионоос сонгоно','Select saved waveforms'],
+  datasets:['Бүлгээ баталж, загвараа сурган үнэлнэ','Confirm groups, train and evaluate'],
+  monitoring:['Тренд хянах, шинэ долгион үнэлэх','Track trends and score new waves'],
+  ai:['Баталсан загвараар шинэ долгион үнэлнэ','Classify a new waveform with an approved model'],
+};
+const paths = [
+  {id:'all', name:['Ерөнхий урсгал','Overview']},
+  {id:'training', name:['IoT ба сургалт','IoT and training']},
+  {id:'review', name:['Хяналт ба тайлан','Review and reporting']},
+  {id:'links', name:['Бүх холбоос','All connections']}
+];
+const focus = computed(()=>paths.find(p=>p.id===route.query.pathway)?.id ?? 'all');
+const byId=computed(()=>new Map(visibleSteps.value.map(s=>[s.id,s])));
+const boardSteps = computed(()=>focus.value==='training'
+  ? Object.entries(trainingPositions).filter(([id])=>byId.value.has(id)).map(([id,[row,column]])=>({...byId.value.get(id),row,column}))
+  : visibleSteps.value);
+const connections = computed(()=>workflowLinks.filter(l=>byId.value.has(l.from)&&byId.value.has(l.to)));
+const outgoing = id => connections.value.filter(l=>l.from===id && (focus.value==='all' || inPathway(l,focus.value)));
+const highlighted = computed(()=>new Set(connections.value.filter(l=>inPathway(l,focus.value)).flatMap(l=>[l.from,l.to])));
+const titleFor = id => t(...byId.value.get(id).title);
 const board = ref(null);
 const heading = ref(null);
 const drawing = ref({ width: 1, height: 1, positions: {}, links: [] });
@@ -85,7 +112,7 @@ function measureDiagram() {
     };
   }
   const vertical = getComputedStyle(root).getPropertyValue('--flow-direction').trim() === 'vertical';
-  drawing.value = { width, height, positions, links: drawFlowsheet(positions, height, vertical) };
+  drawing.value = { width, height, positions, links: drawFlowsheet(positions, height, vertical, focus.value) };
 }
 
 const paused = inject('homeMotionPaused');
@@ -107,7 +134,7 @@ function observeBoard() {
   measureDiagram();
 }
 
-watch([visibleSteps, board], observeBoard, { flush: 'post' });
+watch([visibleSteps, board, focus], observeBoard, { flush: 'post' });
 watch(() => selectedFlow.value?.id, async (id, previous) => {
   await nextTick();
   if (id) heading.value?.focus({ preventScroll: true });
@@ -161,9 +188,30 @@ onBeforeUnmount(() => {
     </div>
     <WorkflowDetail v-if="selectedFlow" :key="selectedFlow.id" :flow-id="selectedFlow.id"
       :flows="visibleSteps" :base-query="overviewQuery" :playing="playing"/>
-    <nav v-else ref="board" class="flow-board" :aria-label="t('Ажлын үе шатууд', 'Workflow steps')">
+    <template v-else>
+    <div class="flow-switch">
+      <nav class="flow-picks" :aria-label="t('Урсгал сонгох','Workflow view')">
+        <RouterLink v-for="p in paths" :key="p.id" replace :aria-current="focus===p.id?'page':undefined"
+          :to="{path:'/',query:{...overviewQuery,pathway:p.id==='all'?undefined:p.id}}" :class="{picked:focus===p.id}">
+          {{ t(...p.name) }}<span v-if="p.id==='links'"> · {{ connections.length }}</span>
+        </RouterLink>
+      </nav>
+      <span v-if="focus==='review'" class="flow-hint">{{ t('Засварлахад шинжилгээ рүү, давтан хэмжихэд оролт руу буцна.','Amend the analysis or return to input for a repeat measurement.') }}</span>
+      <span v-else-if="focus==='links'" class="flow-hint">{{ t('Эхлэл, очих хэсгийн нэрийг дарж зааврыг нээнэ.','Open either end to see how it works.') }}</span>
+      <span v-else-if="focus==='training'" class="flow-hint">{{ t('Трендийг шууд хянана. Сургалтад шалгаж хадгалсан XYZ долгион ашиглана.','Monitor trends directly. Train on checked and saved XYZ waveforms.') }}</span>
+      <span v-else class="flow-hint">{{ t('IoT → Оролт → Чанар → Хэмжилт → Датасет','IoT → Input → Quality → Measurements → Datasets') }}</span>
+    </div>
+    <div v-if="focus==='links'" class="flow-directory">
+      <section v-for="s in visibleSteps.filter(s=>outgoing(s.id).length)" :key="s.id">
+        <RouterLink class="flow-origin" :to="{path:'/',query:{...overviewQuery,flow:s.id}}">{{ t(...s.title) }}</RouterLink>
+        <div><RouterLink v-for="l in outgoing(s.id)" :key="l.to" :to="{path:'/',query:{...overviewQuery,flow:l.to}}" :class="'flow-kind-'+l.kind">
+          <span aria-hidden="true">→</span> {{ titleFor(l.to) }}<small v-if="l.label || l.note"> · {{ t(...(l.label || l.note)) }}</small>
+        </RouterLink></div>
+      </section>
+    </div>
+    <nav v-else ref="board"  class="flow-board" :data-pathway="focus" :aria-label="t('Ажлын үе шатууд', 'Workflow steps')">
       <ul class="flow-legend">
-        <li v-for="item in legend" :key="item.kind" :class="'flow-kind-' + item.kind">
+        <li v-for="item in legend.filter(x=>focus!=='training'||x.kind!=='ai')" :key="item.kind" :class="'flow-kind-' + item.kind">
           <span aria-hidden="true"></span>{{ t(...item.label) }}
         </li>
       </ul>
@@ -192,10 +240,10 @@ onBeforeUnmount(() => {
             :text-anchor="link.captionAnchor ?? 'middle'">{{ t(...link.label) }}</text>
         </g>
       </svg>
-      <RouterLink v-for="step in visibleSteps" :key="step.id" :to="{path: '/', query: {...overviewQuery, flow: step.id}}"
+      <RouterLink v-for="step in boardSteps" :key="step.id" :to="{path: '/', query: {...overviewQuery, flow: step.id}}"
         custom v-slot="{href, navigate}">
         <a :href="href" :data-flow-step="step.id" :data-flow-tone="step.tone"
-          class="flow-step" :class="{ 'flow-step-main': step.row === 2 }"
+          class="flow-step" :class="{ 'flow-step-main': step.row === 2,'flow-muted': focus!=='all' && !highlighted.has(step.id) }"
           :style="{ '--flow-row': step.row, '--flow-column': step.column }" @click="navigate">
           <svg v-if="step.animateBorder && playing && drawing.positions[step.id]" class="flow-step-border" aria-hidden="true">
             <rect v-for="layer in 3" :key="layer" :class="'flow-step-border-' + layer" x="1" y="1"
@@ -207,11 +255,14 @@ onBeforeUnmount(() => {
           </span>
           <span class="flow-step-copy">
             <strong>{{ t(...step.title) }}</strong>
-            <small>{{ t(...step.detail) }}</small>
-            <small v-if="step.relation" class="flow-compact-relation">{{ t(...step.relation) }}</small>
+            <small>{{ t(...(focus==='training' && trainingNotes[step.id] || step.detail)) }}</small>
+            <small v-if="outgoing(step.id).length" class="flow-compact-relation">
+              <span v-for="edge in outgoing(step.id)" :key="edge.to">→ {{ titleFor(edge.to) }}</span>
+            </small>
           </span>
         </a>
       </RouterLink>
     </nav>
+    </template>
   </section>
 </template>

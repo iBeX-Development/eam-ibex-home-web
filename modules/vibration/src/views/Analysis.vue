@@ -12,7 +12,7 @@ import { bearingFamilies, bearingHarmonicLimits, bearingMarkers, shaftMarkers } 
 import { axisFields, axisRangeIssue, chartValue, readAxisFields } from '../preview/chart-ranges.js';
 import { bearingAt, validRpm } from '../preview/bearings.js';
 import { DEFAULT_BANDS } from '../preview/dsp.js';
-import { dspProfileIssues, V47_MATLAB, isV47Profile } from '../preview/dsp-profiles.js';
+import { dspProfileIssues, isMatlab, matlabIssue, requiresMeasuredRpm, recommendedProfile, isV47Profile } from '../preview/dsp-profiles.js';
 import { advancedMethods, supportedMethods } from '../preview/advanced-dsp.js';
 import { applicableEvidence } from '../preview/standard-assessment.js';
 import StatusPill from '../components/StatusPill.vue';
@@ -46,10 +46,7 @@ const profiles = ref([]);
 const savedRuns = ref([]);
 const profileOverride = ref('');
 const profileId = computed({
-  get: () => profileOverride.value || (selected.value.length && selected.value.every(({ record }) =>
-    record.manifest?.analysisProfile === 'matlab-five-second-v1' && record.sampleRate === 22050
-    && record.sampleCount >= 110250 && record.uniformRanges.some(range =>
-      range.firstSample === 0 && range.sampleCount === record.sampleCount)) ? V47_MATLAB : profiles.value[0]?.id ?? ''),
+  get: () => profileOverride.value || recommendedProfile(selected.value.map(item=>item.record)),
   set: value => { profileOverride.value = value; },
 });
 const focusChannel = ref('');
@@ -238,9 +235,12 @@ const profileOptions = computed(() => id && activeProfile.value
   ? [{ value: profileId.value, label: activeProfile.value }]
   : profiles.value.filter(profile => !profile.legacy || profile.id === profileOverride.value)
     .map(profile => ({ value: profile.id, label: profileLabel(profile.id, profile.name) })));
-const missingV47Rpm = computed(() => isV47Profile(profileId.value) && selected.value.some(item => !validRpm(rpmAt(item))));
+const missingV47Rpm = computed(() => selected.value.some(item => requiresMeasuredRpm(profileId.value,item.bearingId) && !validRpm(rpmAt(item))));
+const matlabProblem = computed(()=> !id && isMatlab(profileId.value) && selected.value.map(item=>matlabIssue(item.record)).find(Boolean));
+const matlabLevels=computed(()=>(current.value?.series??[]).filter(s=>Number.isFinite(s.matlabR) && selectedChannels.value.has(s.channelId))
+  .map(s=>({...s,channel:current.value.channels.find(ch=>ch.id===s.channelId)})));
 const canSubmit = computed(() => selected.value.length > 0 && profileId.value && !waiting.value
-  && !missingV47Rpm.value && !unappliedBearing.value);
+  && !matlabProblem.value && !missingV47Rpm.value && !unappliedBearing.value);
 const canRun = computed(() => !busy.value && canSubmit.value);
 const selectedChannels = computed(() => new Set(selected.value.map(item => item.channelId)));
 const runEvidence = computed(() => (current.value?.evidence ?? []).filter(row => selectedChannels.value.has(row.channelId)));
@@ -888,6 +888,13 @@ onUnmounted(() => {
       </div>
     </header>
     <div v-if="error" class="flash error" role="alert">{{ error }}</div>
+    <div v-if="!id && (matlabProblem || missingV47Rpm)" class="flash warn row" role="status">
+      <span>{{ t(...dspProfileIssues[matlabProblem || 'V47_RPM_REQUIRED']) }}</span>
+      <button class="btn small" @click="showSettings(true)">{{ matlabProblem?t('Профайл сонгох','Select profile'):t('RPM оруулах','Enter RPM') }}</button>
+    </div>
+    <p v-if="!id && isMatlab(profileId) && selected.length && !matlabProblem && !missingV47Rpm && selected.some(item=>!validRpm(rpmAt(item)))" class="muted" role="status">
+      {{ t('MATLAB · 5 с FFT болон R-ийг тооцож болно. Хэмжсэн RPM байхгүй сувагт эргэлтийн гармоник, холхивчны лавлахыг харуулахгүй.', 'MATLAB · 5 s FFT and R are available. Shaft harmonics and bearing references require measured RPM for each channel.') }}
+    </p>
     <div v-if="pendingCatalogue && !selected.length" class="flash" role="status">
       {{ t('Каталогийн лавлахыг холбох хэмжилтээ сонгоно уу.', 'Select the measurement to which the catalogue reference will be attached.') }}
     </div>
@@ -1011,6 +1018,7 @@ onUnmounted(() => {
             <span v-if="rateText!=='—'">Fs <strong>{{ rateText }} Hz</strong></span>
             <span>{{ t('Нэгж', 'Unit') }} <strong>{{ unitText }}</strong></span>
             <span>{{ t('Шинжилгээнд ашигласан RPM', 'RPM used in analysis') }} <strong>{{ rpmText }}</strong><template v-if="shaftText!=='—'"> · {{ shaftText }}</template></span>
+            <span v-if="isMatlab(current?.profileId) && activeChannels.some(ch=>!validRpm(ch.rpm))" class="pill amber">{{ t('RPM дутуу · Эргэлтийн тулгалт хязгаарлагдсан','Missing RPM · Speed references limited') }}</span>
             <StatusPill v-for="kind in qualityKinds" :key="kind" :state="kind"/>
             <span v-if="isReference" class="pill amber">{{ t('Жишиг дохио', 'Reference signal') }}</span>
             <span v-if="peakAmplitude != null">{{ t('Бүтэн спектрийн максимум', 'Full-spectrum maximum') }} <strong>{{ pretty(peakAmplitude, 4) }} {{ activeUnits?.yUnit }}</strong></span>
@@ -1056,6 +1064,13 @@ onUnmounted(() => {
               </tbody>
             </table>
           </div>
+          <details v-if="matlabLevels.length && visibleMethod==='fft'" class="panel stack compact" open>
+            <summary>{{ t('MATLAB · Скриптийн R','MATLAB · Script R') }} · 0.2–2 000.2 Hz</summary>
+            <div class="row">
+              <span v-for="s in matlabLevels" :key="s.id" class="pill">{{ s.channel?.name }} · {{ pretty(s.matlabR,6) }} {{ s.channel?.unit }}</span>
+            </div>
+            <small class="muted">{{ t('call_get_FFT.m-ийн жинлэсэн утга. Долгион болон Welch PSD-ийн RMS-ийг тусад нь харуулна. FFT экспортын VibrationLevel хуудсанд R ба эх файлын нэр орно.', 'Weighted value from call_get_FFT.m. Waveform and Welch RMS remain separate. The FFT export includes R and source names in VibrationLevel.') }}</small>
+          </details>
           <details v-if="isV47Profile(current?.profileId)" @toggle="comparisonOpen = $event.target.open">
             <summary>{{ t('Оргил ба лавлахыг тулгах', 'Compare peaks with references') }}</summary>
             <p v-if="!referenceMatches.length" class="muted">{{ t('Тулгалтад ашиглах гармоник эсвэл холхивчны лавлахыг идэвхжүүлнэ үү.', 'Enable harmonics or bearing references for comparison.') }}</p>
@@ -1086,6 +1101,7 @@ onUnmounted(() => {
             <label class="field"><span>{{ t('DSP профайл', 'DSP profile') }}</span>
               <WrappedSelect v-model="profileId" :options="profileOptions" :disabled="!!id || waiting"/>
             </label>
+            <small class="muted" v-if="isMatlab(profileId)">{{ t('22 050 Гц · Эхний 5 с · 0.2 Гц. RPM байхгүй үед FFT ба скриптийн R-ийг тооцно. Эргэлтийн гармоник, каталогийн тулгалтад хэмжсэн RPM хэрэгтэй.','22,050 Hz · First 5 s · 0.2 Hz. FFT and script R work without speed. Shaft harmonics and catalogue matching require measured RPM.') }}</small>
             <label class="field"><span>{{ t('Шугамын хэв', 'Line style') }}</span>
               <select v-model="lineStyle" class="control small">
                 <option v-for="(mode,key) in lineModes" :key="key" :value="key">{{ t(mode[2], mode[3]) }}</option>

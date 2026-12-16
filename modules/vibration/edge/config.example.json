@@ -1,0 +1,14 @@
+{
+  "device_id":"ACC-01",
+  "gateway_id":"GW-01",
+  "spool":"ACC-01.sqlite3",
+  "period":60,
+  "url":"https://example.invalid/vibration/api/iot/v1/uplinks",
+  "source":"file",
+  "mqtt":{"host":"broker.example.invalid","port":8883,"client_id":"ibex-acc-01","topic":"plant/ACC-01/uplinks","username":"read-only"},
+  "fields":{},
+  "opcua":{"url":"opc.tcp://gateway.example.invalid:4840","certificate":"client.der","private_key":"client.pem","server_certificate":"server.der",
+    "metrics":{"temperature_c":{"node":"ns=2;s=Temp","scale":1},"velocity_rms_mm_s.x":{"node":"ns=2;s=RmsX","scale":1}}},
+  "modbus":{"host":"gateway.example.invalid","port":502,"unit":1,"start":0,"count":2,
+    "metrics":{"temperature_c":{"index":0,"signed":true,"scale":0.1},"velocity_rms_mm_s.x":{"index":1,"scale":0.01}}}
+}

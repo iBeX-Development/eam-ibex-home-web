@@ -129,6 +129,7 @@ onMounted(async () => {
     <div class="page-head">
       <div><h1>{{ selected?.name ?? t('Төхөөрөмж', 'Equipment') }}</h1><p>{{ selected?.description ?? t('Төхөөрөмжийн код, загвар, хэмжилтийн цэг, сессийн түүх.', 'Equipment identifiers, models, measurement points and session history.') }}</p></div>
       <div class="row">
+      <RouterLink class="btn small" to="/iot">{{ t('IoT холболт','IoT connections') }}</RouterLink>
       <button v-if="may('admin') && (!id || selected)" type="button" class="btn primary" @click="editing=!editing">{{ id ? t('Цэг нэмэх','Add point') : t('Төхөөрөмж нэмэх','Add equipment') }}</button>
       <RouterLink v-if="selected" class="btn" to="/assets"><ArrowLeft :size="16"/>{{ t('Төхөөрөмжид буцах', 'Back to equipment') }}</RouterLink>
       </div>
@@ -193,6 +194,7 @@ onMounted(async () => {
         <div v-for="point in points" :key="point.id" class="series-row">
           <div class="row spread">
             <button type="button" class="btn small" :aria-pressed="activePoint === point.id" @click="loadSessions(point.id)">{{ point.code }} · {{ point.name }}</button>
+            <RouterLink v-if="may('operator')" class="btn small" :to="{ path:'/iot', query:{equipment:selected.id,point:point.id} }">{{ t('Мэдрэгч холбох','Link sensor') }}</RouterLink>
             <RouterLink v-if="may('operator')" class="btn small" :to="{ path: '/measurements/import', query: { equipment: selected.id, point: point.id } }"><FileUp :size="14"/>{{ t('Энэ цэгт хэмжилт оруулах', 'Import at this point') }}</RouterLink>
           </div>
           <small class="muted">{{ point.axis }} · {{ point.shaftName }} · {{ point.sensorLabel }} · {{ point.id }}</small>

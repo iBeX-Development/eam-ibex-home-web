@@ -90,7 +90,18 @@ test("PostgreSQL schema mirrors every protected D1 table", () => {
   const d1Tables = [...d1Schema.matchAll(/sqliteTable\(\s*["']([^"']+)/g)].map((match) => match[1]).sort();
   const postgresTables = [...postgresSchema.matchAll(/pgTable\(\s*["']([^"']+)/g)].map((match) => match[1]).sort();
 
-  assert.equal(d1Tables.length, 33);
+  const iotTables = ["vibration_iot_devices","vibration_iot_log","vibration_iot_packets"];
+  assert.equal(d1Tables.filter(name => !name.startsWith("vibration_iot_")).length, 33);
+  assert.deepEqual(d1Tables.filter(name => name.startsWith("vibration_iot_")), [...iotTables, "vibration_iot_points"]);
+  for (const migration of ["drizzle/0017_viot_intake.sql","drizzle-postgres/0002_viot_intake.sql"]) {
+    const contents=readFileSync(join(root,migration),"utf8");
+    assert.match(contents,/CREATE TABLE .vibration_iot_points/);
+    assert.match(contents,/input_state/);
+  }
+  for (const [dir,source] of [["drizzle","0016_viot.sql"],["drizzle-postgres","0001_viot.sql"]]) {
+    const sql = readFileSync(join(root, dir, source), "utf8");
+    assert.deepEqual([...sql.matchAll(/^CREATE TABLE [^a-z](vibration_iot_\w+)/gm)].map(row=>row[1]).sort(),iotTables);
+  }
   assert.deepEqual(postgresTables, d1Tables);
   assert.doesNotMatch(postgresSchema, /sqliteTable|sqlite-core/);
 

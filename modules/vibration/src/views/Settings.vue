@@ -9,9 +9,10 @@ import AiSettings from '../components/AiSettings.vue';
   <section v-if="auth.member" class="user-settings stack">
     <header class="page-head">
       <h1>{{ t('Тохиргоо', 'Settings') }}</h1>
-      <RouterLink v-if="may('admin')" class="btn small" to="/settings/admin">
+      <div class="row"><RouterLink class="btn small" to="/iot">{{ t('IoT холболт','IoT connections') }}</RouterLink><RouterLink v-if="may('admin')" class="btn small" to="/settings/admin">
         <Settings2 :size="16" aria-hidden="true"/>{{ t('Удирдлага', 'Administration') }}
       </RouterLink>
+      </div>
     </header>
     <article class="panel stack compact">
       <h2>{{ t('Хэл ба харагдац', 'Language and appearance') }}</h2>

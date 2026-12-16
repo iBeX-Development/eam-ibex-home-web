@@ -40,7 +40,7 @@ export function applicableEvidence(reference, entries) {
     same(scope.quantity, channel.quantity) && same(scope.unit, channel.unit) && same(scope.unit, row.unit) &&
     calibrationApplies(channel.calibration, channel.pointId, channel.sensorId, channel.measuredAt) &&
     same(channel.calibration.unit, channel.unit) && !channel.synthetic && !channel.flags?.some(flag =>
-      ['REFERENCE_ONLY', 'CONSTANT_SIGNAL', 'POSSIBLE_CLIPPING', 'SENSOR_RANGE_EXCEEDED', 'SENSOR_RANGE_BOUNDARY'].includes(flag.code) &&
+      ['REFERENCE_ONLY', 'IOT_QUALITY', 'CONSTANT_SIGNAL', 'POSSIBLE_CLIPPING', 'SENSOR_RANGE_EXCEEDED', 'SENSOR_RANGE_BOUNDARY'].includes(flag.code) &&
       (flag.channelRef == null || Number(flag.channelRef) === channel.sourceColumn)) &&
     ['psd', 'imported_psd'].includes(row.method) && row.kind === 'band' &&
     row.startHz === scope.startHz && row.endHz === scope.endHz && validHz(row.value));

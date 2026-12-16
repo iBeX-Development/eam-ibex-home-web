@@ -142,7 +142,8 @@ export async function parseBearingImport({ filename, base64, source, sourceUrl }
     group.speeds.add(rpm)
     group.rows.push([rpm, ...hz, sheet || get('source_sheet'), sheet ? row : (get('source_row') || row)])
   }
-  return [...groups.values()].map(({ speeds, rows, ...model }) => {
+  return [...groups.values()].map(({ rows, ...model }) => {
+    delete model.speeds
     rows.sort((a, b) => a[0] - b[0])
     return { ...metadata, ...model, source_url: model.source_url || metadata?.source_url || '', frequency_unit: 'Hz', row_count: rows.length, speed_min_rpm: rows[0][0], speed_max_rpm: rows.at(-1)[0], rows }
   })

@@ -1,3 +1,4 @@
+import { withoutFields } from './metadata.js';
 import { canonicalJson } from './input-validation.js';
 import { fileDigest } from './import-batch.js';
 import { requireStorage } from './storage-budget.js';
@@ -108,6 +109,24 @@ function assertRows(data) {
     for (const ref of [row.record?.sourceSha256, row.record?.originalSource?.sha256, row.record?.speedSource?.sha256,
       row.record?.sourceArchive?.sha256, ...(row.record?.attachments ?? []).map(item => item.sha256)].filter(Boolean)) requireId('sources', ref);
   }
+  for (const row of data.trainingLabels ?? []) {
+    requireId('revisions', row.id);
+    requireId('records', row.recordId);
+  }
+  for (const run of data.trainingRuns ?? []) {
+    if (!Array.isArray(run.data?.inputs) || !Array.isArray(run.data.models) || !run.data.inputs.length ||
+      run.data.split?.validation?.length !== run.data.inputs.length) throw invalid();
+    if (!run.data.demo) for (const input of run.data.inputs) {
+      requireId('records', input.id);
+      requireId('revisions', input.revision);
+    }
+  }
+  const models = new Map((data.trainingRuns ?? []).map(run => [run.id, run]));
+  for (const d of data.modelDecisions ?? []) {
+    const run = models.get(d.runId);
+    if (!run || run.data.demo || d.hash !== run.hash || !run.data.models.some(m => m.id === d.model)
+      || !['approved', 'revoked', 'rejected'].includes(d.state) || !Number.isSafeInteger(d.sequence)) throw invalid();
+  }
   for (const row of data.runs ?? []) {
     for (const item of row.series ?? []) requireId('series', item.id);
     for (const id of row.inputRevisionIds ?? []) requireId('revisions', id);
@@ -126,8 +145,7 @@ async function sameRow(a, b) {
 
 function recoveryRow(name, row) {
   if (name === 'reviews') {
-    const { decisionIds, approvedKey, ...data } = row;
-    return data;
+    return withoutFields(row,'decisionIds','approvedKey');
   }
   if (['runs', 'jobs'].includes(name) && row.status === 'RUNNING' && row.type !== 'IMPORT' && row.leaseUntil) {
     return { ...row, leaseUntil: 1 };
@@ -157,6 +175,7 @@ export async function restoreBackup(file, apply = false) {
     for (const original of incoming) {
       if (typeof original?.id !== 'string' || !original.id) throw invalid();
       const row = recoveryRow(name, original);
+      if (name === 'trainingRuns' && (!row.data || await fileDigest(new Blob([canonicalJson(row.data)])) !== row.hash)) throw invalid();
       if (name === 'sources' && (!(row.blob instanceof Blob) || await fileDigest(row.blob) !== row.id)) throw invalid();
       if (byId.has(row.id)) {
         if (await sameRow(recoveryRow(name, byId.get(row.id)), row)) unchanged++;

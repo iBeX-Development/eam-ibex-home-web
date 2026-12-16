@@ -5,6 +5,12 @@ import { ADMIN_SESSION_COOKIE, deleteAdminSession, getAdminSession } from "@/app
 import { getSiteUserSession, revokeSiteUserSession, SITE_USER_SESSION_COOKIE } from "@/app/lib/site-user-auth";
 import { handleVibrationRequest } from "@/modules/vibration/server/index.js";
 
+import { iotRequest } from "@/modules/vibration/server/iot.js";
+
+const iotBindings = () => ({
+  PROFILE_DB: env.DB, BUCKET: env.BUCKET, PRIVATE_PILOT: Boolean(config.VIBRATION_SITES_OWNER_EMAIL),
+});
+
 const paths = new Set([
   "/api/account",
   "/api/account/members",
@@ -70,7 +76,12 @@ async function signOut(user: Identity) {
 async function handle(request: Request) {
   const url = new URL(request.url);
   const path = url.pathname.slice("/vibration".length);
-  if (!paths.has(path)) return Response.json({ code: "NOT_FOUND" }, { status: 404, headers: noStore });
+  const iot = path.startsWith("/api/iot/");
+  if (iot && path === "/api/iot/v1/uplinks") {
+    url.pathname = path;
+    return iotRequest(new Request(url, request), iotBindings(), null);
+  }
+  if (!iot && !paths.has(path)) return Response.json({ code: "NOT_FOUND" }, { status: 404, headers: noStore });
   if (request.headers.get("Origin") !== url.origin) {
     return Response.json({ code: "ORIGIN_REJECTED" }, { status: 403, headers: noStore });
   }
@@ -85,6 +96,7 @@ async function handle(request: Request) {
     }
     if (path === "/api/account/sign-out" && request.method === "POST") return signOut(user);
     url.pathname = path;
+    if (iot) return iotRequest(new Request(url, request), iotBindings(), user);
     return handleVibrationRequest(new Request(url, request), {
       PROFILE_DB: env.DB,
       IBEX_AI_KEY_ENCRYPTION: config.VIBRATION_AI_KEY_ENCRYPTION,

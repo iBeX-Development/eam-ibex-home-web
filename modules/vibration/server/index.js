@@ -55,11 +55,13 @@ async function savePreferences(request, db, user) {
   return json({ saved: true });
 }
 
-export default {
+const vibrationWorker = {
   fetch(request, env) {
     return handleVibrationRequest(request, env, visitor(request));
   },
 };
+
+export default vibrationWorker;
 
 export async function handleVibrationRequest(request, env, user) {
   const url = new URL(request.url);

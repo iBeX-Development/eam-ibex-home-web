@@ -2,7 +2,7 @@ import { aiError } from './ai-providers.js';
 
 const methods = new Set(['fft', 'psd', 'waveform', 'spectrum', 'imported_psd', 'trend', 'envelope', 'order', 'stft', 'cwt']);
 const metrics = new Set(['peak', 'spectrum_max', 'psd_max', 'overall', 'band', 'latest', 'minimum', 'maximum', 'map_max', 'order_peak', 'harmonic', 'waveform_rms']);
-const speedSources = new Set(['manual', 'session', 'csv', 'paired', 'channel_override', 'common_override']);
+const speedSources = new Set(['device', 'tachometer', 'encoder', 'sensor', 'manual', 'session', 'csv', 'paired', 'channel_override', 'common_override']);
 const bearingFamilies = new Set(['FTF', 'BSF', 'BPFI', 'BPFO', 'BDF']);
 const quantities = new Set(['acceleration', 'velocity', 'displacement', 'current', 'voltage', 'unknown']);
 const orientations = new Set(['radial', 'axial', 'horizontal', 'vertical', 'x', 'y', 'z', 'xyz']);

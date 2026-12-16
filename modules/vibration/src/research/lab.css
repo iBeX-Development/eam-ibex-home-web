@@ -1,0 +1,35 @@
+.lab,.lab-paths,.lab-path,.lab-path > div,.lab .panel,.lab fieldset,.lab .field,.research > section{min-width:0}
+.lab-paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.lab-path{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:14px}
+.lab-path .stack{height:100%;align-content:space-between}
+.lab-path p,.lab p,.lab label,.lab select,.lab input,.lab textarea,.lab .link,.lab-filter,.lab-output,.lab .muted{font-size:.875rem;line-height:1.5}
+.lab-path p{color:var(--muted)}
+.lab-icon{display:grid;place-items:center;background:var(--mint);color:var(--accent);width:40px;height:40px;border-radius:11px}
+.lab-output,.lab-empty{padding:16px;border-radius:9px;background:var(--subtle)}
+.lab-empty p{margin-top:5px;color:var(--muted)}
+.lab-filter{align-items:end}
+.lab-filter>.field{flex:1 1 260px}
+.lab-filter>input,.lab-filter>select{width:auto;flex:1 1 170px;min-width:0}
+.lab .lab-edit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0;margin:0;border:0}
+.lab fieldset input,.lab select,.lab textarea{max-width:100%;width:100%;min-width:0}
+.lab-records{max-height:clamp(290px,48vh,650px);overflow:auto;overscroll-behavior:contain}
+.lab-source{display:grid;align-items:center;grid-template-columns:minmax(180px,1fr) minmax(0,3fr);gap:12px;padding:12px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.lab-source .stack{gap:3px}
+.lab-source.chosen,.lab-scores .marked{background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.lab-select{display:flex;gap:9px;align-items:baseline;font-weight:500}
+.lab input[type=checkbox]{flex:none;accent-color:var(--accent);width:16px;height:16px}
+.lab small,.lab .lab-source .link,.lab-source summary,.lab-source details p{font-size:.75rem;color:var(--muted)}
+.lab .lab-source .link{color:var(--accent)}
+.lab-matrix .match{background:var(--mint);color:var(--accent);font-weight:600}
+.lab-matrix .missed{background:var(--amber-bg);color:var(--amber)}
+.lab table td,.lab table th{font-variant-numeric:tabular-nums}
+.lab-bar{display:inline-flex;vertical-align:middle;width:clamp(55px,9vw,150px);background:var(--line);margin-right:10px}
+.lab-bar,.lab-bar span{height:6px;border-radius:4px}
+.lab-bar span{background:var(--accent)}
+.lab-note{display:block;overflow-wrap:anywhere;font-size:.875rem;color:var(--muted)}
+.lab details .mono{font-size:.75rem}
+.lab .table-scroll{min-width:0}
+.lab strong{font-weight:600}
+.lab td{overflow-wrap:anywhere;white-space:normal}
+@media(max-width:1200px){.lab .lab-edit{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-source{grid-template-columns:minmax(175px,1fr) minmax(0,2fr)}}
+@media(max-width:700px){.lab-path{gap:10px}.lab-icon{height:31px;width:31px}.lab-source{grid-template-columns:minmax(0,1fr);padding-inline:7px}.lab-records{max-height:55vh}.lab table{min-width:520px}.lab-path .btn{white-space:normal}.lab .lab-edit{gap:6px}.lab .lab-edit label{font-size:.8rem}.lab .lab-edit input,.lab .lab-edit select{font-size:.8125rem}.lab .lab-filter input,.lab .lab-filter select{max-width:100%}}

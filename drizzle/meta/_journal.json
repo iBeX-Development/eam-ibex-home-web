@@ -113,6 +113,20 @@
       "when": 1797148800000,
       "tag": "0015_vibration_workspace",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797312860485,
+      "tag": "0016_viot",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797324912374,
+      "tag": "0017_viot_intake",
+      "breakpoints": true
     }
   ]
 }

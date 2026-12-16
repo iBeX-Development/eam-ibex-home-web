@@ -65,6 +65,11 @@ async function download(kind) {
         <h2>{{ t('Эх файл ба мета-өгөгдөл', 'Source and metadata') }}</h2>
         <strong>{{ record.filename }}<template v-if="record.sheet"> · {{ record.sheet }}</template></strong>
         <p v-if="record.sourcePath && record.sourcePath !== record.filename" class="muted">{{ record.sourcePath }}</p>
+        <RouterLink v-if="record.manifest?.iot?.registration" class="link" :to="{path:'/iot',query:{device:record.manifest.iot.registration,packet:record.manifest.iot.packetId}}">IoT · {{ record.manifest.iot.deviceId }} · {{ record.manifest.iot.messageId }}</RouterLink>
+        <div v-if="record.manifest?.iot" class="muted">
+          <p v-if="record.manifest.iot.band">{{ t('Мэдрэгчийн хэмжсэн зурвас','Sensor measurement band') }} · {{ record.manifest.iot.band.join('–') }} Hz</p>
+          <p v-if="record.rpm!=null">{{ t('Хэмжсэн хурд','Measured speed') }} · {{ record.rpm }} RPM · {{ record.rpmSource }}</p>
+        </div>
         <div><span class="label">SHA-256</span><p class="mono">{{ record.sourceSha256 }}</p></div>
         <div v-if="record.calibration">
           <span class="label">{{ t('Бүртгэлтэй калибровк', 'Registered calibration') }}</span>

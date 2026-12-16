@@ -16,3 +16,4 @@ fi
   ./node_modules/.bin/vite build --base /vibration/ --outDir "${output_dir}" --emptyOutDir
 )
 mv "${output_dir}/index.html" "${output_dir}/workspace.html"
+node "${module_dir}/scripts/edge-archive.mjs" "${output_dir}/iot-edge.zip"

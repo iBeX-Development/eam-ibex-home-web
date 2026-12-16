@@ -6,7 +6,14 @@ const rollers = [[32, 19], [41, 23], [45, 32], [41, 41], [32, 45], [23, 41], [19
 <template>
   <svg viewBox="0 0 64 64" class="workflow-icon" aria-hidden="true" focusable="false"
     fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-    <g v-if="name === 'input'">
+    <g v-if="name === 'iot'">
+      <rect x="9" y="35" width="46" height="18" rx="5" class="flow-art-layer"/>
+      <path d="M15 44h9m11 0h1m5 0h1m5 0h1M32 35v-8"/>
+      <circle cx="32" cy="25" r="2.6"/>
+      <path d="M24 19a10 10 0 0 1 16 0M18 14a18 18 0 0 1 28 0" class="flow-art-detail"/>
+      <path d="M12 9a27 27 0 0 1 40 0" opacity=".45"/>
+    </g>
+    <g v-else-if="name === 'input'">
       <path d="M10 29v18a9 9 0 0 0 9 9h26" opacity=".45"/>
       <path class="flow-art-layer" d="M18 10h20l9 9v32H18z"/>
       <path d="M38 10v10h9m-25 20h5l4-7 4 9 3-5h5"/>

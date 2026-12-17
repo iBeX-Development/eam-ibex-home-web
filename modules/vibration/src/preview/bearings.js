@@ -69,6 +69,13 @@ export function bearingAt(entry, rpm, ring) {
   return { markers, sheet: row.sheet, sourceRow: row.sourceRow };
 }
 
+// Keep only the selected manufacturer's row, never the whole RPM table.
+export function bearingReference(entry, rpm, ring) {
+  return { id: entry.id, name: entry.brand + ' ' + entry.model, version: entry.version, bundled: entry.bundled,
+    source: entry.source, filename: entry.filename, sha256: entry.sha256, url: entry.url, rpm, ring,
+    ...bearingAt(entry, rpm, ring) };
+}
+
 export function groupedReferences(entries, { min = 0, max, showShaft, showBearing, orders }) {
   const markers = new Map();
   for (const { rpm, bearing, label, color } of entries) {
@@ -88,4 +95,20 @@ export function groupedReferences(entries, { min = 0, max, showShaft, showBearin
   return [...markers.values()].sort((a, b) => a.hz - b.hz).map(group => ({
     ...group, label: [...group.labels].join(' / '), sources: [...group.sources].join(' · '),
   }));
+}
+
+// Missing speeds have no certified row. Offer only actual bounding rows for
+// the selected ring, never a rounded RPM or extrapolation beyond the table.
+export function nearbyReferenceSpeeds(entry,rpm,ring){
+  if(!entry?.rows?.length||!validRpm(rpm)||!rings.includes(ring)||entry.status!=='active'||
+    (entry.limitRpm!=null&&rpm>entry.limitRpm))return [];
+  let lo=0,hi=Infinity;
+  for(const r of entry.rows){
+    if(r.rpm===rpm)return [];
+    if(!validRpm(r.rpm)||(entry.limitRpm!=null&&r.rpm>entry.limitRpm))continue;
+    if(!frequencyNames.slice(2).some(k=>r.frequencies?.[ring]?.[k]>0))continue;
+    if(r.rpm<rpm)lo=Math.max(lo,r.rpm);
+    if(r.rpm>rpm)hi=Math.min(hi,r.rpm);
+  }
+  return lo&&Number.isFinite(hi)?[lo,hi]:[];
 }

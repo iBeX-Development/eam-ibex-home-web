@@ -40,8 +40,13 @@ if [[ ! -d node_modules ]] || ! git diff --quiet "$previous_commit" "$current_co
   npm ci
 fi
 
+node --env-file=.env.vps scripts/backup-vibration-upgrade.mjs
+
 echo "[deploy] building VPS artifact"
 npm run build:vps
+for entry in workspace virtual; do
+  test -s "dist/standalone/public/vibration/${entry}.html"
+done
 
 echo "[deploy] applying PostgreSQL migrations"
 node --env-file=.env.vps scripts/migrate-postgres.mjs
@@ -71,7 +76,9 @@ port="$(grep -E '^PORT=' .env.vps | tail -n1 | cut -d= -f2)"
 port="${port:-3000}"
 for attempt in $(seq 1 30); do
   if curl -fsS -o /dev/null "http://127.0.0.1:${port}/api/ready" \
-    && curl -fsS -o /dev/null "http://127.0.0.1:${port}/vibration/workspace.html"; then
+    && curl -fsS "http://127.0.0.1:${port}/vibration/workspace.html" | cmp -s - dist/standalone/public/vibration/workspace.html \
+    && curl -fsS "http://127.0.0.1:${port}/vibration/virtual.html" | cmp -s - dist/standalone/public/vibration/virtual.html; then
+    echo "[deploy] Both Vibration entry points match the new build"
     echo "[deploy] ready after ${attempt} check(s): ${current_commit:0:7} is live"
     exit 0
   fi

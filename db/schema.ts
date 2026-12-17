@@ -766,3 +766,17 @@ export const vibrationIotLog = sqliteTable("vibration_iot_log", {
   at: text("at").notNull(),
   detail: text("detail").notNull(),
 }, t => [index("viot_log_time").on(t.device,t.at)]);
+
+export const vibrationStandardReviews = sqliteTable("vibration_standard_reviews", {
+  id: text("id").primaryKey(),
+  author: text("author").notNull(),
+  reviewer: text("reviewer").notNull(),
+  packet: text("packet").notNull(),
+  status: text("status").notNull(),
+  note: text("note").notNull(),
+  createdAt: text("created_at").notNull(),
+  decidedAt: text("decided_at"),
+}, t => [
+  index("vstd_inbox").on(t.reviewer, t.status, t.createdAt),
+  index("vstd_author").on(t.author, t.status, t.createdAt),
+]);

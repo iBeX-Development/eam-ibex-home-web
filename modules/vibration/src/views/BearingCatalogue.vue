@@ -1,4 +1,5 @@
 <script setup>
+import ReferenceSpeeds from '../components/ReferenceSpeeds.vue';
 import { modulePath } from '../module-paths.js';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
@@ -252,7 +253,10 @@ async function changeState(status) {
           <V47Icon name="layers"/>{{ t('Шинжилгээнд ашиглах', 'Use in analysis') }}
         </RouterLink>
       </div>
-      <p v-if="preview?.issue" role="status" class="flash warn">{{ t(...issues[preview.issue]) }}</p>
+      <template v-if="preview?.issue">
+        <p role="status" class="flash warn">{{ t(...issues[preview.issue]) }}</p>
+        <ReferenceSpeeds v-if="preview.issue==='missing'" :entry="detail" :rpm="rpm" :ring="ring" standalone @select="rpm=$event"/>
+      </template>
       <p v-else-if="rpm === ''" class="muted">{{ t('RPM оруулж, тохирох давтамжийн мөрийг сонгоно уу.', 'Enter RPM to select the matching frequency row.') }}</p>
       <div class="table-scroll">
         <table class="v47-rpm-table">

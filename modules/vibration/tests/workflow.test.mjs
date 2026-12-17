@@ -6,14 +6,15 @@ import { measurementProvenance } from '../src/preview/measurement-provenance.js'
 import { measurementMetadata } from '../src/preview/export.js';
 import { selectedSources } from '../src/research/source-selection.js';
 
-const channel = { id: 'c1', equipmentCode: 'P-01', equipmentCategory: 'pump', pointCode: 'M1', axis: 'Radial',
+const channel = { id: 'c1', equipmentId: 'u1', equipmentLocation: 'Site', equipmentCode: 'P-01', equipmentCategory: 'pump', pointCode: 'M1', axis: 'Radial',
   pointId: 'P01-M1', sensorId: 'ACC-01', measuredAt: '2026-12-10T01:00:00Z',
   operatingMode: 'Steady', calibrationRef: 'CAL-1', quantity: 'acceleration', unit: 'm/s²',
   calibration: { pointId: 'P01-M1', sensorId: 'ACC-01', unit: 'm/s²', validFrom: '2026-01-01', validBefore: '2027-01-01',
     certificate: { sha256: 'f'.repeat(64) } } };
 const band = { id: 'b1', analysisId: 'run1', channelId: 'c1', method: 'psd', kind: 'band', unit: 'm/s²', startHz: 25, endHz: 35, value: 1 };
 const run = { id: 'run1', channels: [channel], evidence: [band] };
-const reference = { applicability: assessmentScope({ equipment: 'pump', point: 'M1', axis: 'radial', regime: 'steady',
+const reference = { status:'active', createdById:'author', approval:{reviewer:'checker'},
+  applicability: assessmentScope({ equipmentId:'u1',pointId:'P01-M1',equipmentLocation:'Site',rpmMode:'all',loadMode:'all', equipment: 'P-01', point: 'M1', axis: 'radial', regime: 'steady',
   quantity: 'acceleration', unit: 'm/s²', startHz: 25, endHz: 35, limit: 2 }) };
 
 test('review and decision evidence use the selected run and channel', () => {

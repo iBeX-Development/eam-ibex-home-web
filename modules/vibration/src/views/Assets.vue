@@ -1,36 +1,39 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
-import { ArrowLeft, ArrowRight, ChevronRight, Cpu, FileUp, Folder, List } from '@lucide/vue';
-import { useRoute, useRouter } from 'vue-router';
+import { onMounted, reactive, ref } from 'vue';
+import { ArrowLeft, ArrowRight, FileUp, Copy, MapPin } from '@lucide/vue';
+import { useRoute } from 'vue-router';
+import InstalledEquipment from '../components/InstalledEquipment.vue';
+import {positionOf} from '../preview/mining/assembly.js';
+import EquipmentRegistry from '../components/EquipmentRegistry.vue';
+import { place, specFields, axes, axisMn } from '../preview/equipment.js';
+import { catalog } from '../measurement-points.js';
+import '../equipment.css';
 import { api, downloadFile, formatTime, may, operatingModeLabel, t } from '../client.js';
 
 const route = useRoute();
 const id = route.params.id;
-const router = useRouter();
+
 const editing = ref(false);
 const saving = ref(false);
 const values = reactive({ axis: 'Radial' });
-const fields = id ? [
+
+const fields = [
   ['code','Цэгийн код','Point code'], ['name','Цэгийн нэр','Point name'], ['shaftName','Лавлах гол','Reference shaft'], ['sensorLabel','Мэдрэгчийн код','Sensor code'],
-] : [
-  ['code','Төхөөрөмжийн код','Equipment code'], ['name','Нэр','Name'], ['manufacturer','Үйлдвэрлэгч','Manufacturer'],
-  ['model','Загвар','Model'], ['category','Ангилал','Category'],
+
 ];
 async function save() {
   error.value = '';
   saving.value = true;
   try {
-    const added = await api(id ? '/equipment/' + id + '/points' : '/equipment', { method: 'POST', body: values });
+    const added = await api('/equipment/' + id + '/points', { method: 'POST', body: values });
     editing.value = false;
-    if (id) {
-      points.value = [...points.value, added];
-      await loadSessions(added.id);
-      for (const [key] of fields) values[key] = '';
-    } else await router.push('/assets/' + added.id);
+    points.value = [...points.value, added];
+    await loadSessions(added.id);
+    for (const [key] of fields) values[key] = '';
   } catch (problem) { error.value = problem.message; }
   finally { saving.value = false; }
 }
-const equipment = ref([]);
+const selected = ref(null);
 const points = ref([]);
 const activePoint = ref('');
 const sessions = ref([]);
@@ -38,52 +41,13 @@ const certificates = ref([]);
 const addingCalibration = ref(false);
 const certificateFile = ref(null);
 const calibration = reactive({ sensorId: '', number: '', validFrom: '', validThrough: '', unit: 'm/s²', min: '', max: '' });
-const filter = ref('');
-const view = ref(localStorage.getItem('vib-equipment-view') === 'folders' ? 'folders' : 'list');
-const viewOptions = [
-  { id: 'list', label: ['Жагсаалт', 'List'], icon: List },
-  { id: 'folders', label: ['Хавтас', 'Folders'], icon: Folder },
-];
 
-function setView(value) {
-  view.value = value;
-  localStorage.setItem('vib-equipment-view', value);
-}
 const error = ref('');
 const busy = ref(true);
-const selected = computed(() => equipment.value.find(e => e.id === id));
-const filtered = computed(() => {
-  const term = filter.value.trim().toLowerCase();
-  return equipment.value.filter(row => [row.code,row.name,row.category,row.manufacturer,row.model].join(' ').toLowerCase().includes(term));
-});
-const folderGroups = computed(() => {
-  const groups = new Map();
-  for (const item of filtered.value) {
-    const manufacturer = item.manufacturer?.trim() || '';
-    const model = item.model?.trim() || '';
-    const makerKey = manufacturer.toLocaleLowerCase();
-    const modelKey = model.toLocaleLowerCase();
-    if (!groups.has(makerKey)) groups.set(makerKey, { key: makerKey, name: manufacturer, models: new Map(), count: 0 });
-    const group = groups.get(makerKey);
-    if (!group.models.has(modelKey)) group.models.set(modelKey, { key: modelKey, name: model, items: [] });
-    group.models.get(modelKey).items.push(item);
-    group.count++;
-  }
-  const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
-  return [...groups.values()].sort(byName).map(group => ({ ...group, models: [...group.models.values()].sort(byName) }));
-});
-
-async function loadPages(path) {
-  const items = [];
-  const params = new URLSearchParams({ limit: '100' });
-  do {
-    const result = await api(path + '?' + params);
-    items.push(...result.items);
-    if (!result.nextCursor) return items;
-    params.set('cursor', result.nextCursor);
-  } while (true);
+function selectInstalledPoint(code){
+  const row=points.value.find(p=>p.code===code);
+  if(row){void loadSessions(row.id);document.getElementById('ea-point-'+row.id)?.scrollIntoView?.({block:'center'});}
 }
-
 async function loadSessions(pointId) {
   activePoint.value = pointId;
   addingCalibration.value = false;
@@ -114,23 +78,28 @@ async function calibrationFile(item) {
   try { await downloadFile('/calibrations/' + item.id + '/certificate'); }
   catch (issue) { error.value = issue.message; }
 }
+
 onMounted(async () => {
+  if(!id) return;
   try {
-    equipment.value = await loadPages('/equipment');
-    if (id && selected.value) {
-      points.value = await loadPages('/equipment/' + id + '/points');
-      if (points.value.length) await loadSessions(points.value[0].id);
-    }
+    selected.value = await api('/equipment/'+id+'/detail');
+    points.value = (await api('/equipment/' + id + '/options')).items;
+    if (points.value.length) await loadSessions(points.value[0].id);
   } catch (problem) { error.value = problem.message; } finally { busy.value = false; }
 });
 </script>
 <template>
-  <section>
+  <EquipmentRegistry v-if="!id"/>
+  <section v-else class="ea stack">
     <div class="page-head">
-      <div><h1>{{ selected?.name ?? t('Төхөөрөмж', 'Equipment') }}</h1><p>{{ selected?.description ?? t('Төхөөрөмжийн код, загвар, хэмжилтийн цэг, сессийн түүх.', 'Equipment identifiers, models, measurement points and session history.') }}</p></div>
+      <h1>{{ selected?.name ?? t('Төхөөрөмж', 'Equipment') }}</h1>
       <div class="row">
+      <template v-if="selected && may('admin')">
+        <RouterLink class="btn small" :to="{path:'/assets',query:{copy:id}}"><Copy :size="14"/>{{t('Хуулбарлах','Copy')}}</RouterLink>
+        <RouterLink v-if="!catalog.some(a=>a.id===id)" class="btn small" :to="{path:'/assets',query:{move:id}}"><MapPin :size="14"/>{{t('Байршил солих','Move equipment')}}</RouterLink>
+      </template>
       <RouterLink class="btn small" to="/iot">{{ t('IoT холболт','IoT connections') }}</RouterLink>
-      <button v-if="may('admin') && (!id || selected)" type="button" class="btn primary" @click="editing=!editing">{{ id ? t('Цэг нэмэх','Add point') : t('Төхөөрөмж нэмэх','Add equipment') }}</button>
+      <button v-if="may('admin') && (!id || selected)" type="button" class="btn primary" @click="editing=!editing">{{ t('Цэг нэмэх','Add point') }}</button>
       <RouterLink v-if="selected" class="btn" to="/assets"><ArrowLeft :size="16"/>{{ t('Төхөөрөмжид буцах', 'Back to equipment') }}</RouterLink>
       </div>
     </div>
@@ -138,66 +107,42 @@ onMounted(async () => {
     <form v-if="editing" class="panel stack" @submit.prevent="save">
       <div class="fields">
         <label v-for="[name,mn,en] in fields" :key="name" class="field"><span>{{ t(mn,en) }}</span><input v-model="values[name]" :required="name!=='sensorLabel'" :maxlength="name==='code'?40:100"></label>
-        <label v-if="id" class="field"><span>{{ t('Чиглэл','Direction') }}</span><select v-model="values.axis"><option>Radial</option><option>Axial</option><option>Horizontal</option><option>Vertical</option><option>X</option><option>Y</option><option>Z</option></select></label>
+        <label v-if="id" class="field"><span>{{ t('Чиглэл','Direction') }}</span><select v-model="values.axis"><option v-for="(a,i) in axes" :key="a" :value="a">{{t(axisMn[i],a)}}</option></select></label>
       </div>
       <div class="row"><button class="btn primary" :disabled="saving">{{ t('Хадгалах','Save') }}</button><button type="button" class="btn" @click="editing=false">{{ t('Болих','Cancel') }}</button></div>
     </form>
     <div v-if="busy" class="panel empty">{{ t('Уншиж байна…', 'Loading…') }}</div>
-    <div v-else-if="!id" class="panel">
-      <div class="filters spread equipment-tools">
-        <label class="field"><span>{{ t('Хайх', 'Search') }}</span>
-          <input v-model="filter" type="search" :placeholder="t('Код, нэр, үйлдвэрлэгч, загвар', 'Code, name, manufacturer, model')">
-        </label>
-        <div class="row" role="group" :aria-label="t('Төхөөрөмжийн харагдац', 'Equipment view')">
-          <button v-for="option in viewOptions" :key="option.id" class="btn" type="button"
-            :aria-pressed="view === option.id" @click="setView(option.id)">
-            <component :is="option.icon" :size="16" aria-hidden="true"/>{{ t(...option.label) }}
-          </button>
+
+    <template v-else-if="selected">
+      <section class="panel stack compact">
+        <div class="row spread">
+          <h2>{{selected.code}} · {{selected.category}} {{selected.subtype}}</h2>
+          <span>{{place(selected)}}</span>
         </div>
-      </div>
-      <div v-if="!filtered.length" class="empty"><Cpu :size="25"/>{{ t('Төхөөрөмж олдсонгүй.', 'No equipment found.') }}</div>
-      <div v-else-if="view === 'list'" class="table-scroll"><table>
-        <thead><tr><th>{{ t('Код / нэр', 'Code / name') }}</th><th>{{ t('Ангилал', 'Category') }}</th><th>{{ t('Үйлдвэрлэгч', 'Manufacturer') }}</th><th>{{ t('Загвар', 'Model') }}</th><th></th></tr></thead>
-        <tbody><tr v-for="e in filtered" :key="e.id"><td><strong>{{ e.code }}</strong><small>{{ e.name }}</small></td><td>{{ e.category }}</td><td>{{ e.manufacturer }}</td><td>{{ e.model }}</td><td><RouterLink class="btn small" :to="'/assets/' + e.id">{{ t('Нээх', 'Open') }}<ArrowRight :size="14"/></RouterLink></td></tr></tbody>
-      </table></div>
-      <div v-else class="equipment-folders">
-        <details v-for="maker in folderGroups" :key="maker.key" class="equipment-folder" :open="!!filter.trim()">
-          <summary class="btn">
-            <ChevronRight :size="15" class="folder-chevron" aria-hidden="true"/>
-            <Folder :size="17" aria-hidden="true"/>
-            <span class="equipment-folder-name">{{ maker.name || t('Үйлдвэрлэгч тодорхойгүй', 'Unknown manufacturer') }}</span>
-            <small class="muted">{{ maker.count }} {{ t('төхөөрөмж', maker.count === 1 ? 'device' : 'devices') }}</small>
-          </summary>
-          <div class="equipment-branch">
-            <details v-for="model in maker.models" :key="model.key" class="equipment-folder" :open="!!filter.trim()">
-              <summary class="btn">
-                <ChevronRight :size="15" class="folder-chevron" aria-hidden="true"/>
-                <Folder :size="17" aria-hidden="true"/>
-                <span class="equipment-folder-name">{{ model.name || t('Загвар тодорхойгүй', 'Unknown model') }}</span>
-                <small class="muted">{{ model.items.length }}</small>
-              </summary>
-              <div class="equipment-branch">
-                <RouterLink v-for="item in model.items" :key="item.id" :to="'/assets/' + item.id" class="btn equipment-leaf">
-                  <Cpu :size="17" aria-hidden="true"/>
-                  <span class="equipment-folder-name"><strong>{{ item.code }}</strong> · {{ item.name }}</span>
-                  <small v-if="item.category" class="muted">{{ item.category }}</small>
-                </RouterLink>
-              </div>
-            </details>
-          </div>
+        <div class="row">
+          <span>{{[selected.manufacturer,selected.model].filter(Boolean).join(' · ')}}</span>
+          <small v-if="selected.serial">S/N · {{selected.serial}}</small>
+          <small v-if="selected.modelVersion">{{t('Загвар','Model')}} · v{{selected.modelVersion}}</small>
+        </div>
+        <div v-if="Object.keys(selected.specs||{}).length" class="ea-chips">
+          <span v-for="(value,k) in selected.specs" :key="k">{{specFields[k]?t(...specFields[k]):k}} · {{value}}</span>
+        </div>
+        <details v-if="selected.locations?.length" class="ea-extra">
+          <summary>{{t('Байршлын түүх','Location history')}}</summary>
+          <div v-for="(old,i) in selected.locations" :key="i">{{formatTime(old.createdAt)}} · {{place(old)||'—'}}</div>
         </details>
-      </div>
-    </div>
-    <div v-else-if="selected" class="grid-two">
+      </section>
+      <InstalledEquipment :asset="selected" :points="points" :editable="may('admin')&&!catalog.some(a=>a.id===id)" @saved="selected=$event" @point="selectInstalledPoint"/>
+      <div class="grid-two">
       <article class="panel stack">
         <h2>{{ t('Цэг ба мэдрэгч', 'Points and sensors') }}</h2>
-        <div v-for="point in points" :key="point.id" class="series-row">
+        <div v-for="point in points" :key="point.id" :id="'ea-point-'+point.id" class="series-row">
           <div class="row spread">
             <button type="button" class="btn small" :aria-pressed="activePoint === point.id" @click="loadSessions(point.id)">{{ point.code }} · {{ point.name }}</button>
             <RouterLink v-if="may('operator')" class="btn small" :to="{ path:'/iot', query:{equipment:selected.id,point:point.id} }">{{ t('Мэдрэгч холбох','Link sensor') }}</RouterLink>
             <RouterLink v-if="may('operator')" class="btn small" :to="{ path: '/measurements/import', query: { equipment: selected.id, point: point.id } }"><FileUp :size="14"/>{{ t('Энэ цэгт хэмжилт оруулах', 'Import at this point') }}</RouterLink>
           </div>
-          <small class="muted">{{ point.axis }} · {{ point.shaftName }} · {{ point.sensorLabel }} · {{ point.id }}</small>
+          <small class="muted">{{[point.axis,positionOf(selected.installation,point),point.shaftName,point.sensorLabel,point.bearingName].filter(Boolean).join(' · ')}}</small>
         </div>
         <h3 v-if="activePoint">{{ t('Мэдрэгчийн калибровк', 'Sensor calibration') }} · {{ points.find(point => point.id === activePoint)?.code }}</h3>
         <button v-if="activePoint && may('admin') && !addingCalibration" class="btn small" @click="addingCalibration=true">{{ t('Калибровк бүртгэх', 'Register calibration') }}</button>
@@ -232,22 +177,7 @@ onMounted(async () => {
         </div>
       </article>
     </div>
+    </template>
     <div v-else class="panel empty">{{ t('Төхөөрөмж олдсонгүй.', 'Equipment not found.') }}</div>
   </section>
 </template>
-
-<style scoped>
-.equipment-tools .field { flex: 1 1 15rem; max-width: 24rem; }
-.equipment-folders, .equipment-branch { display: grid; gap: .5rem; }
-.equipment-branch { margin-block: .5rem; margin-inline-start: .65rem; padding-inline-start: .65rem; border-inline-start: 1px solid var(--line); }
-.equipment-folder > summary, .equipment-leaf { width: 100%; justify-content: flex-start; text-align: start; white-space: normal; }
-.equipment-folder > summary::-webkit-details-marker { display: none; }
-.equipment-folder[open] > summary { background: var(--subtle); }
-.equipment-folder[open] > summary .folder-chevron { transform: rotate(90deg); }
-.equipment-folder-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.equipment-folder :is(summary, .equipment-leaf) svg { flex: none; }
-@media (max-width: 520px) {
-  .equipment-leaf { flex-wrap: wrap; }
-  .equipment-leaf small { flex: 0 0 100%; padding-inline-start: 1.5rem; }
-}
-</style>

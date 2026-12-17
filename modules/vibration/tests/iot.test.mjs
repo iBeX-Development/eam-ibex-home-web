@@ -327,3 +327,58 @@ test('IoT • existing packets migrate without losing sources, valid alarms or a
   assert.ok(after.every((p,i)=>p.seq_no===i&&p.session_ref==='s'));
   db.close();
 });
+
+test('Flowsheet • scoped sensor/time filters, verified preview, XYZ selection, reuse and saved FFT link',async()=>{
+  const {post,send}=await setup();
+  const example=JSON.parse(readFileSync(new URL('../edge/DEMO-01.jsonl',import.meta.url),'utf8').trim().split('\n').at(-1));
+  const wave={...example,operating_mode:'Steady',quality:'good',device_id:device.deviceId,gateway_id:device.gatewayId,
+    calibration_ref:'CERT-T',rpm_source:'tachometer',band_hz:[10,1000],measured_at:new Date().toISOString(),rpm:1440};
+  assert.equal((await send(packet())).status,201);
+  assert.equal((await send(wave)).status,201);
+  const originalFetch=globalThis.fetch,storage=globalThis.localStorage;
+  globalThis.localStorage={getItem:()=>null};
+  const profile={workspaceId:'1'.repeat(64),owner:true,name:'QA',role:'admin',roles:['operator','analyst','admin']};
+  configureWorkspace(profile);
+  const {auth}=await import('../src/client.js');
+  auth.member=profile;
+  const {flowSource:f}=await import('../src/flow/live.js');
+  let downloads=0;
+  globalThis.fetch=(path,opts)=>{
+    if(path.endsWith('/source'))downloads++;
+    return post(path.split('/').pop(),JSON.parse(opts.body));
+  };
+  try{
+    const info=await f.summary(), devices=await f.sensors(info);
+    assert.equal(info.total,1);assert.equal(info.packets,2);assert.equal(info.waves,1);
+    assert.equal(devices[0].code,'P-01');assert.equal(downloads,0);assert.equal(info.online,1);
+    const large=Array.from({length:120},(_,i)=>'demo'+i).concat(devices[0].id);
+    assert.equal((await f.page({devices:large,kind:'waveform'})).total,1);
+    const ids=[devices[0].id,'different-device'];
+    assert.equal((await f.page({kind:'waveform',devices:['unknown','none']})).total,0);
+    assert.equal((await f.page({kind:'waveform',since:Date.now()+86400000})).total,0);
+    const trend=(await f.page({kind:'trend'})).rows[0];
+    await assert.rejects(f.run(trend,['X'],()=>{}),/WAVE_REQUIRED/);
+    const {rows:[row],total}=await f.page({kind:'waveform',devices:ids,since:Date.now()-86400000});
+    assert.equal(total,1);
+    await assert.rejects(f.run({...row,status:'review'},['X'],()=>{}),/WAVE_REQUIRED/);
+    await assert.rejects(f.run(row,['X','X'],()=>{}),/AXIS_INVALID/);
+    assert.equal((await f.preview(row)).length,3);
+    const stages=[],link=await f.run(row,['Z','X'],step=>stages.push(step));
+    assert.deepEqual(stages,['input','quality','measurements','analysis']);
+    const latest=await f.latest();
+    assert.equal(link,f.reopen(latest));
+    assert.equal(latest.channels,'X · Z');assert.equal(downloads,1);
+    const result=await browserApi('/analyses/'+latest.id);
+    assert.equal(result.status,'SUCCEEDED');
+    assert.deepEqual([...new Set(result.series.map(s=>s.method))].sort(),['fft','psd','waveform']);
+    assert.equal(result.channels[0].rpm,1440);
+    const link2=await f.run(row,['Y'],()=>{});
+    assert.notEqual(link2,link);
+    const other=await browserApi('/analyses/'+link2.split('/').at(-1));
+    assert.equal(other.channels[0].axis,'Y');
+    assert.deepEqual(other.inputRevisionIds,result.inputRevisionIds);
+    assert.equal(downloads,1);
+    configureWorkspace({...profile,role:'viewer',roles:['viewer']});
+    await assert.rejects(f.run(row,['X'],()=>{}),e=>e.code==='ACCESS_DENIED');
+  }finally{globalThis.fetch=originalFetch;globalThis.localStorage=storage;auth.member=null;}
+});

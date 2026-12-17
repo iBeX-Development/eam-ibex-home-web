@@ -119,6 +119,13 @@
 .v47-settings-block h3 { font-size: .71875rem; font-weight: 730; }
 .v47-settings-block:last-child { border-bottom: 0; }
 .v47-reference-details { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.v47-reference-picker { scroll-margin-block: 68px 12px; border-block: 1px solid var(--line); padding-block: 10px; }
+.v47-reference-picker .field { min-width: 0; }
+.v47-reference-picker .field :is(input, select) { min-width: 0; width: 100%; font-size: .75rem; }
+.v47-reference-picker .v47-catalogue-fields { gap: 7px; }
+.v47-reference-fields { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; }
+.v47-reference-picker .btn { font-size: .75rem; }
+.v47-reference-picker small[role="alert"] { font-weight: 500; color: var(--danger, var(--text)); }
 .v47-bearing-example { background: var(--chart-example); display: grid; gap: 8px; }
 .v47-bearing-example h3, .v47-bearing-example dt { color: var(--chart-example-ink); }
 .v47-example-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; }

@@ -1,4 +1,6 @@
 <script setup>
+import { virtualMode } from './environment.js';
+import { Boxes, LogOut } from '@lucide/vue';
 import { modulePath, withinHome } from './module-paths.js';
 import { computed, nextTick, provide, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
@@ -8,7 +10,7 @@ import V47Icon from './components/V47Icon.vue';
 
 const route = useRoute();
 watch(()=>may('operator'),(enabled,_,onCleanup)=>{
-  if(!enabled)return;
+  if(!enabled || virtualMode)return;
   let cancelled=false,stop;
   onCleanup(()=>{cancelled=true;stop?.();});
   import('./iot-client.js').then(({startWaveSync})=>{if(!cancelled)stop=startWaveSync();});
@@ -118,7 +120,15 @@ function focusContent(event) {
           <span>{{ pageName }}</span>
         </div>
         <div class="topbar-actions">
-          <a v-if="withinHome" class="btn small" href="/">{{ t('iBeX нүүр', 'iBeX Home') }}</a>
+          <span v-if="virtualMode" class="vbadge vfixed-label">VIRTUAL</span>
+          <a v-if="!virtualMode" class="btn small environment-switch" target="_blank" rel="noopener noreferrer"
+            :href="modulePath('virtual.html?lang=' + prefs.lang + '&theme=' + prefs.theme + '#/')">
+            <Boxes :size="16"/>{{ t('Virtual орчин', 'Virtual mode') }}
+          </a>
+          <a v-else class="btn small" :href="modulePath(withinHome ? 'workspace.html#/' : '#/')">
+            <LogOut :size="15"/>{{ t('Бодит орчин', 'Live workspace') }}
+          </a>
+          <a v-if="withinHome && !virtualMode" class="btn small" href="/">{{ t('iBeX нүүр', 'iBeX Home') }}</a>
           <div class="v47-preferences" role="group" :aria-label="t('Өдөр, шөнийн горим', 'Colour theme')">
             <button type="button" :aria-pressed="prefs.theme === 'light'" :aria-label="t('Өдрийн горим', 'Light mode')" :title="t('Өдрийн горим', 'Light mode')" @click="setPreference('theme', 'light')"><V47Icon name="sun" :size="16"/></button>
             <button type="button" :aria-pressed="prefs.theme === 'dark'" :aria-label="t('Шөнийн горим', 'Dark mode')" :title="t('Шөнийн горим', 'Dark mode')" @click="setPreference('theme', 'dark')"><V47Icon name="moon" :size="16"/></button>
@@ -127,7 +137,8 @@ function focusContent(event) {
             <button type="button" lang="mn" :aria-pressed="prefs.lang === 'mn'" @click="setPreference('lang', 'mn')">Монгол</button>
             <button type="button" lang="en" :aria-pressed="prefs.lang === 'en'" @click="setPreference('lang', 'en')">English</button>
           </div>
-          <details v-if="auth.member" ref="accountMenu" class="account-menu" @keydown.esc.stop="closeAccountMenu">
+          <RouterLink v-if="virtualMode" to="/settings" class="btn small" :aria-label="t('Тохиргоо', 'Settings')"><Settings :size="16"/></RouterLink>
+          <details v-else-if="auth.member" ref="accountMenu" class="account-menu" @keydown.esc.stop="closeAccountMenu">
             <summary class="account-trigger" :aria-label="t('Хэрэглэгчийн цэс', 'Account menu')">
               <span class="account-avatar" aria-hidden="true">{{ initials }}</span>
               <span class="account-title"><strong>{{ userName }}</strong><small>{{ t('Ажлын орчны хэрэглэгч', 'Workspace member') }}</small></span>
@@ -150,6 +161,7 @@ function focusContent(event) {
             :href="signInUrl(route.query.next)" target="_top"><LogIn :size="16"/>{{ t('Нэвтрэх', 'Sign in') }}</a>
         </div>
       </header>
+      <slot name="simulator" />
       <main id="main-content" class="content" tabindex="-1"><RouterView :key="$route.path" /></main>
     </div>
   </div>

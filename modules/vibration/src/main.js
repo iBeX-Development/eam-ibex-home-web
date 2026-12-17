@@ -1,9 +1,11 @@
+import { flowSource } from './flow/live.js';
 import { createApp, watchEffect } from 'vue';
 import { createRouter, createWebHashHistory } from 'vue-router';
 import App from './App.vue';
 import { inputDataLabel, measurementsLabel, loadAccount, may, prefs } from './client.js';
 import './style.css';
 import './account-ui.css';
+import './virtual-launcher.css';
 
 const routes = [
   { path: '/', component: () => import('./views/Home.vue'), meta: { label: ['Ажлын орчин', 'Workspace'] } },
@@ -49,4 +51,4 @@ watchEffect(() => {
 });
 window.addEventListener('pageshow', event => { if (event.persisted) window.location.reload(); });
 void loadAccount();
-createApp(App).use(router).mount('#app');
+createApp(App).provide('flowSource',flowSource).use(router).mount('#app');

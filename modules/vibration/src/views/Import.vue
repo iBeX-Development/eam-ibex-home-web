@@ -1,4 +1,5 @@
 <script setup>
+import EquipmentPicker from '../components/EquipmentPicker.vue';
 import IotInputs from '../components/IotInputs.vue';
 import { modulePath } from '../module-paths.js';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
@@ -143,7 +144,7 @@ const rowName = item => item.sheet ? item.path + ' · ' + item.sheet : item.path
 
 async function readPoints(preferred) {
   const equip = settings.value.equipmentId;
-  const result = equip ? (await api('/equipment/' + equip + '/points')).items : [];
+  const result = equip ? (await api('/equipment/' + encodeURIComponent(equip) + '/options')).items : [];
   if (settings.value.equipmentId !== equip) return;
   points.value = result;
   settings.value.pointId = result.find(item => item.id === preferred)?.id ?? result[0]?.id ?? '';
@@ -430,7 +431,7 @@ onMounted(async () => {
       return;
     }
     await restore();
-    equipment.value = (await api('/equipment')).items;
+    equipment.value = (await api('/equipment?options=1')).items;
     if (typeof route.query.revision === 'string') {
       await openRevision(route.query.revision);
       return;
@@ -573,8 +574,8 @@ onMounted(async () => {
         <header class="panel-title"><h2>{{ t('Төхөөрөмж ба хэмжилтийн сесс', 'Equipment and measurement session') }}</h2></header>
         <fieldset class="mapping-fields" :disabled="busy || !!revision">
           <div class="fields three">
-            <label class="field"><span>{{ t('Төхөөрөмж', 'Equipment') }}</span><select v-model="settings.equipmentId" @change="equipmentChanged().catch(caught)"><option v-for="asset in equipment" :key="asset.id" :value="asset.id">{{ asset.name }}</option></select></label>
-            <label class="field"><span>{{ t('Хэмжилтийн цэг', 'Measurement point') }}</span><select v-model="settings.pointId" @change="readSessions().catch(caught)"><option v-for="p in points" :key="p.id" :value="p.id">{{ p.code }} · {{ p.name }}</option></select></label>
+            <EquipmentPicker v-model="settings.equipmentId" :items="equipment" :label="t('Төхөөрөмж','Equipment')" @change="equipmentChanged().catch(caught)" />
+            <EquipmentPicker v-model="settings.pointId" :items="points" :label="t('Хэмжилтийн цэг','Measurement point')" :disabled="!points.length" :placeholder="t('Цэг хайх','Search points')" @change="readSessions().catch(caught)" />
             <label class="field"><span>{{ t('Сесс', 'Session') }}</span><select v-model="settings.sessionId"><option value="">{{ t('Шинэ сесс', 'New session') }}</option><option v-for="session in sessions" :key="session.id" :value="session.id">{{ session.name }}</option></select></label>
             <template v-if="!settings.sessionId">
               <label class="field"><span>{{ t('Сессийн нэр', 'Session name') }}</span><input v-model.trim="settings.sessionName" maxlength="115"></label>

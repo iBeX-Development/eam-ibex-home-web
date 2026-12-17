@@ -91,7 +91,14 @@ test("PostgreSQL schema mirrors every protected D1 table", () => {
   const postgresTables = [...postgresSchema.matchAll(/pgTable\(\s*["']([^"']+)/g)].map((match) => match[1]).sort();
 
   const iotTables = ["vibration_iot_devices","vibration_iot_log","vibration_iot_packets"];
-  assert.equal(d1Tables.filter(name => !name.startsWith("vibration_iot_")).length, 33);
+  assert.equal(d1Tables.filter(name => !name.startsWith("vibration_iot_")).length, 34);
+  assert.ok(d1Tables.includes("vibration_standard_reviews"));
+  for (const migration of ["drizzle/0018_vibration_standard_reviews.sql","drizzle-postgres/0003_vibration_standard_reviews.sql"]) {
+    const sql=readFileSync(join(root,migration),"utf8");
+    assert.match(sql,/CREATE TABLE .vibration_standard_reviews/);
+    assert.match(sql,/vstd_inbox/);
+    assert.match(sql,/vstd_author/);
+  }
   assert.deepEqual(d1Tables.filter(name => name.startsWith("vibration_iot_")), [...iotTables, "vibration_iot_points"]);
   for (const migration of ["drizzle/0017_viot_intake.sql","drizzle-postgres/0002_viot_intake.sql"]) {
     const contents=readFileSync(join(root,migration),"utf8");

@@ -1,3 +1,4 @@
+import { requireLive, virtualMode } from './environment.js';
 import { modulePath, withinHome } from './module-paths.js';
 import { reactive } from 'vue';
 import { browserApi, readBrowserFile } from './preview/api.js';
@@ -8,7 +9,11 @@ import { measurementIssueLabels } from './preview/measurement-issues.js';
 import { evidenceName } from './preview/evidence-name.js';
 
 export const auth = reactive({ member: null, status: 'loading', preferenceStatus: '', sitesPreview: false });
-export const prefs = reactive({
+const display = virtualMode ? new URLSearchParams(location.search) : null;
+export const prefs = reactive(virtualMode ? {
+  lang: display.get('lang') === 'en' ? 'en' : 'mn',
+  theme: display.get('theme') === 'dark' ? 'dark' : 'light',
+} : {
   lang: localStorage.getItem(withinHome ? 'ibex-lang' : 'vib-lang') === 'en' ? 'en' : 'mn',
   theme: withinHome ? (localStorage.getItem('ibex-theme') === 'day' ? 'light' : 'dark')
     : (localStorage.getItem('vib-theme') === 'dark' ? 'dark' : 'light'),
@@ -39,6 +44,7 @@ export function signInUrl(path = '/') {
 }
 
 export function loadAccount() {
+  if (virtualMode) return Promise.resolve(auth.member);
   if (accountRequest) return accountRequest;
   if (['guest', 'signed-in'].includes(auth.status)) return Promise.resolve(auth.member);
   auth.status = 'loading';
@@ -67,6 +73,7 @@ export function loadAccount() {
 }
 
 export function savePreferences(changes = {}) {
+  if (virtualMode) return Promise.resolve();
   Object.assign(pendingPreferences, changes);
   if (preferenceRequest) return preferenceRequest;
   auth.preferenceStatus = 'saving';
@@ -95,6 +102,12 @@ export function savePreferences(changes = {}) {
 export function setPreference(field, value) {
   if (prefs[field] === value) return;
   prefs[field] = value;
+  if (virtualMode) {
+    const url = new URL(location.href);
+    url.searchParams.set(field, value);
+    history.replaceState(history.state, '', url);
+    return;
+  }
   if (withinHome) {
     if (field === 'lang') localStorage.setItem('ibex-lang', value);
     if (field === 'theme') localStorage.setItem('ibex-theme', value === 'light' ? 'day' : 'night');
@@ -104,6 +117,7 @@ export function setPreference(field, value) {
 }
 
 export async function api(route, opts = {}) {
+  requireLive();
   const { body } = opts;
   // Preserve the same JSON boundary as the hosted API for Vue's reactive values.
   const plain = body == null || body instanceof FormData ? body : JSON.parse(JSON.stringify(body));
@@ -141,10 +155,12 @@ export async function waitJob(jobId) {
 }
 
 export async function readFile(path) {
+  requireLive();
   return (await readBrowserFile(path)).blob;
 }
 
 export async function downloadFile(path) {
+  requireLive();
   const [route, query] = path.split('?');
   const localized = /^\/(analysis-xlsx|measurement-xlsx)\//.test(route) || /^\/records\/[^/]+\/metadata$/.test(route);
   const params = new URLSearchParams(query);

@@ -89,7 +89,7 @@ function* vectorRows(vector, start, end, label) {
 }
 
 const reportLabel = lang => (mn, en) => lang === 'en' ? en : mn;
-const assessmentLabel = (assessment, lang) => assessmentStates[assessment?.outcome ?? 'not_assessed']?.[lang === 'en' ? 1 : 0] ?? '—';
+const assessmentLabel = (assessment, lang) => !assessment ? (lang==='en'?'General report · No standards assessment':'Ерөнхий тайлан · Стандартын үнэлгээгүй') : assessmentStates[assessment?.outcome ?? 'not_assessed']?.[lang === 'en' ? 1 : 0] ?? '—';
 const statusName = (status, label) => ({
   DRAFT: label('Ноорог', 'Draft'), APPROVED: label('Баталсан', 'Approved'), SUPERSEDED: label('Өмнөх хувилбар', 'Superseded'),
 })[status] ?? '—';
@@ -132,6 +132,22 @@ async function xlsxExport(report, vectors) {
       e.frequency, e.startHz, e.endHz, e.value, e.unit, e.id, standard?.evidenceIds?.includes(e.id) ? label('Тийм', 'Yes') : '']);
   }
   const tables = [{ name: 'Metadata', rows: meta }, { name: 'Evidence', rows: evidence }];
+  if (standard?.automatic) {
+    const rows=[[label('Суваг','Channel'),label('Дугаар','Standard'),label('Хэвлэл','Edition'),label('Заалт','Clause'),
+      label('Хувилбар','Version'),label('Эхлэл Hz','Start Hz'),label('Төгсгөл Hz','End Hz'),'RMS',label('Нэгж','Unit'),
+      label('Дээд хязгаар','Limit'),label('Шалгуурын дүн','Rule result'),label('Арга','Method'),
+      label('Нотолгооны ID','Evidence ID'),label('Шинжилгээ','Analysis'),label('Дүрмийн ID','Rule ID'),
+      label('Төхөөрөмжийн ID','Asset ID'),label('Цэгийн ID','Point ID'),label('Хяналтын ID','Review ID'),
+      label('Эх сурвалж','Source'),'SHA-256',label('Хэмжсэн RPM','Measured RPM'),label('Ачаалал','Load')]];
+    for (const line of standard.lines) {
+      const ref=standard.references.find(item=>item.id===line.refId);
+      const channel=snapshot.analyses.find(r=>r.id===line.runId)?.channels.find(c=>c.id===line.channelId);
+      for (const v of line.values) rows.push([line.label,line.code,line.edition,line.clause,line.version,line.startHz,line.endHz,
+        v.value,line.unit,line.limit,assessmentLabel(line,lang),v.method,v.id,line.runId,line.refId,line.assetId,line.pointId,
+        ref?.reviewId,ref?.url,ref?.attachment?.sha256,channel?.measuredRpm,channel?.loadCondition]);
+    }
+    tables.push({ name:'RMS',rows });
+  }
   const dataRowsPerSheet = 1_048_575;
   for (const [i, vector] of vectors.entries()) {
     for (let first = 0; first < vector.values.length; first += dataRowsPerSheet) {
@@ -250,7 +266,7 @@ function chartDrawing(index, columns) {
 
 export const referenceTemplate = headers => workbook([{ name: 'Bearings', rows: [headers] }]);
 
-async function workbook(tables) {
+export async function workbook(tables) {
   const { Zip, ZipDeflate, strToU8 } = await import('fflate');
   const files = {};
   const types = [], sheets = [], links = [];
@@ -526,7 +542,16 @@ async function pdfExport(report, vectors) {
   }
   const standards = snapshot.standardAssessment;
   block(label('Стандартын үнэлгээ', 'Standard assessment') + ' · ' + assessmentLabel(standards, lang), 10);
-  if (standards) {
+  if (standards?.automatic) {
+    for (const line of standards.lines) {
+      const ref=standards.references.find(item=>item.id===line.refId);
+      block([line.label,assessmentLabel(line,lang)].join(' · '),10);
+      block([line.code,line.edition,line.clause,'v'+line.version,line.startHz+'–'+line.endHz+' Hz'].join(' · '),9);
+      for (const v of line.values) block(['RMS '+v.value+' '+line.unit,(v.value>line.limit?'> ':'≤ ')+line.limit+' '+line.unit,v.method,v.id].join(' · '),9);
+      block([line.runId,ref?.reviewId,ref?.attachment?.sha256].filter(Boolean).join(' · '),8);
+    }
+    block([standards.recordedBy,localTime(standards.recordedAt,lang)].join(' · '),9);
+  } else if (standards) {
     block([standards.source, standards.clause].join(' · '), 10);
     block(standards.scope, 10);
     block(standards.comparison, 10);

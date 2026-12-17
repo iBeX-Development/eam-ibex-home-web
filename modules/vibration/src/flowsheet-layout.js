@@ -14,6 +14,7 @@ export const workflowLinks = [
   { from: 'iot', to: 'input', kind: 'branch', route: 'intake', destination: -.16 },
   { from: 'catalogue', to: 'analysis', kind: 'branch' },
   { from: 'standards', to: 'report', kind: 'branch' },
+  { from: 'standards', to: 'analysis', kind:'branch', route:'standardBand', note:['PSD зурвасын RMS шалгуур','PSD band RMS criteria'] },
   { from: 'measurements', to: 'admin', kind: 'branch', route: 'lower', offset: -.25, note:['Браузерын сангийн нөөц','Browser workspace backup'] },
   { from: 'measurements', to: 'overview', kind: 'branch' },
   { from: 'analysis', to: 'overview', kind: 'branch', route: 'lower', offset: -.23, destination: .23, lane: .36 },
@@ -71,6 +72,10 @@ function horizontalRoute(link, from, to, height, positions) {
   }
 
   switch (link.route) {
+    case 'standardBand': {
+      const start=below(from,-.42),end=above(to,.27);
+      return {points:viaRow(start,end,end[1]-Math.max(7,(end[1]-start[1])*.15))};
+    }
     case 'point':
       return {points:[below(from,-.36),above(to,-.36)]};
     case 'approved': {

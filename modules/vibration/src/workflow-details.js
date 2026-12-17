@@ -26,6 +26,12 @@ export const workflowDetails = {
         action:['Мониторингт мэдрэгчийн түүхийг нээнэ.','Open sensor history in Monitoring.'],
         output:['Хугацааны тренд. Сургалт болон FFT-д XYZ долгион хэрэгтэй.','Trend over time. FFT and training require raw XYZ samples.']
       },{condition:['Тоон үзүүлэлт','Metrics'],flow:'monitoring',open:'/monitoring'}),
+      step('quick-spectrum',['Спектрийн шинжилгээ ажиллуулах','Run spectrum analysis'],{
+        input:['Нэг багцын X, Y, Z сувгаас нэг буюу хэд хэдэн сувгийг сонгоно.','One or more axes from the same XYZ capture.'],
+        check:['Долгионы бүрэн бүтэн байдал, дээжлэлтийн давтамж, нэгжийг шалгана. Хадгалсан хэмжилтийг дахин ашиглана.','Verify waveform integrity, sample rate and units. Reuse an existing measurement.'],
+        action:['«Өгөгдөл сонгох» товчоор багцаа нээгээд сувгаа сонгоно. «Спектрийн шинжилгээ ажиллуулах» товчийг дарна.','Choose Select data, select a capture and its axes, then run spectrum analysis.'],
+        output:['FFT, PSD болон хугацааны долгион. Сүүлийн үр дүнг ерөнхий урсгалаас дахин нээнэ.','FFT, PSD and waveform. Reopen the latest result on the overview flow.']
+      },{condition:['XYZ долгион','XYZ waveform'],flow:'analysis',role:'operator'}),
       step('xyz',['Хадгалсан XYZ сонгох','Choose saved XYZ'],{
         input:['Хүлээн авсан XYZ долгион.','Received XYZ waveform.'],
         check:['Оролт, чанарын шалгалт, хэмжилтийн бүртгэлийг дарааллаар дамжина.','Data goes through intake, quality checks and measurement storage.'],
@@ -373,7 +379,7 @@ export const workflowDetails = {
     step('standard', ['Стандартын үнэлгээ холбоход бэлтгэх', 'Check standard applicability'], {
       input: ['Стандартын хувилбар, RMS нотолгоо, нэгж ба хэмжилтийн нөхцөл.', 'Standard version, RMS evidence, units, and measurement conditions.'],
       check: ['Төхөөрөмж, суваг, горим, нэгж, давтамжийн зурвас ба калибровкийн нөхцөл тохирохыг шалгана.', 'Applicability checks equipment, channel, operating mode, units, frequency band, and calibration.'],
-      action: ['Хэрэглэх хүрээ тохирсон стандарт, шалгуур, нотолгоог холбоно.', 'Link the applicable standard, criterion, and evidence when the scope matches.'],
+      action: ['«Суваг бүрээр RMS үнэлэх» төрлийг сонгож, заалт бүрийн нотолгоог нягтална.', 'Select Evaluate RMS for every channel and verify the evidence for each clause.'],
       output: ['Тайланд хавсаргах стандартын үнэлгээний үр дүн.', 'A standard assessment ready to include in the report.'],
     }, { branches: [
       step('scope', ['Стандартын хүрээ, хувилбарыг шалгах', 'Review the standard scope and version'], {
@@ -400,15 +406,15 @@ export const workflowDetails = {
   equipment: [
     step('equipment', ['Төхөөрөмжийг сонгох', 'Choose the equipment'], {
       input: ['Төхөөрөмжийн код, төрөл, үйлдвэрлэгч, загвар.', 'Equipment code, type, manufacturer, and model.'],
-      check: ['Жагсаалт болон үйлдвэрлэгч, загварын бүлгээс тохирох төхөөрөмжийг олно.', 'The workspace groups equipment by manufacturer and model.'],
+      check: ['Байршил, ангилал, үйлдвэрлэгч, загвараар шүүж, код болон серийн дугаараар хайна.', 'Filter by location, category, manufacturer and model. Search by code or serial number.'],
       action: ['Түүхийг харах төхөөрөмжөө сонгоно.', 'Open the equipment record of interest.'],
       output: ['Сонгосон төхөөрөмжийн хэмжилтийн цэг, сессийн түүх.', 'Measurement points and session history for that equipment.'],
     }, { branches: [
       step('register', ['Төхөөрөмж шинээр бүртгэх', 'Register equipment'], {
-        input: ['Код, нэр, ангилал, үйлдвэрлэгч, загвар, тайлбар.', 'Code, name, category, manufacturer, model, and description.'],
-        check: ['Шаардлагатай талбаруудыг шалгаж төхөөрөмжийг бүртгэнэ.', 'The app checks required fields and registers the equipment.'],
-        action: ['Төхөөрөмж нэмэх маягтыг бөглөж хадгална.', 'Complete and save the Add equipment form.'],
-        output: ['Хэмжилтийн цэг холбоход бэлэн төхөөрөмж.', 'An equipment record ready for measurement points.'],
+        input: ['Байршил, загварын каталог, гар бүртгэл, хуулбар эсвэл Excel, CSV файл.', 'Site, model catalogue, manual entry, a copy or an Excel or CSV file.'],
+        check: ['Объект бүрд төхөөрөмжийн код, серийн дугаар, техникийн үзүүлэлт, хэмжилтийн цэгийг шалгана.', 'Check equipment codes within a site, serial numbers, specifications and points.'],
+        action: ['Байршлаа оруулаад «Загварын каталог» → «Уурхайн сан»-гаас сонгох эсвэл гараар бүртгэнэ. Үзүүлэлтийг пайзтай тулгаж, зангилаа, эд ангийг хэмжилтийн цэгтэй холбоно.', 'Enter the site, select Model catalogue → Mining or fill in manually. Verify ratings against the nameplate and link assemblies and parts to measurement points.'],
+        output: ['Төхөөрөмж, суурилуулсан хувилбар, сонгосон хэмжилтийн цэгүүд.', 'Equipment, installed configuration and selected measurement points.'],
       }, { condition: ['Шинэ төхөөрөмж бүртгэх', 'Register a new asset'], goTo: 'point', role: 'admin' }),
     ] }),
     step('point', ['Цэг, хэмжих чиглэлийг тодорхойлох', 'Identify the point and direction'], {
@@ -556,7 +562,7 @@ export const workflowDetails = {
       step('register-standard', ['Шинэ стандарт бүртгэх', 'Register a new standard'], {
         input: ['Дугаар, хувилбар, эх сурвалж, хамрах хүрээ, зөвшөөрсөн хавсралт.', 'Number, edition, source, application scope, and authorized attachment.'],
         check: ['Бүртгэлийн талбарууд болон тоон RMS үнэлгээний хүрээг шалгана.', 'The app checks the entry fields and any declared numerical RMS scope.'],
-        action: ['Мэдээллийг бүртгэж, шалгасны дараа шаардлагатай төлөвийг сонгоно.', 'Register the entry and set its status after verification.'],
+        action: ['Нооргоо хадгалж, өөр шинжээчид илгээнэ. Тэр зөвшөөрсний дараа идэвхжүүлнэ.', 'Save a draft, assign a different reviewer and activate after approval.'],
         output: ['Санд хадгалсан стандартын хувилбар.', 'A saved standard edition in the library.'],
       }, { condition: ['Шинэ хувилбар бүртгэх', 'Register a new edition'], goTo: 'source', role: 'admin' }),
     ] }),
@@ -568,8 +574,8 @@ export const workflowDetails = {
     }),
     step('criterion', ['Хэмжигдэхүүн, нэгж ба шалгуур тулгах', 'Compare quantity, units, and criteria'], {
       input: ['Стандартын шалгуур, RMS хэмжигдэхүүн, хэмжилтийн нөхцөл.', 'The standard criterion, RMS quantity, and measurement conditions.'],
-      check: ['Тайланд тоон үнэлгээ хэрэглэхэд хэмжигдэхүүн, нэгж, төхөөрөмжийн ангилал ба нөхцөл таарахыг шалгана.', 'Numerical assessment requires matching quantity, units, equipment class, and conditions.'],
-      action: ['Тайланд холбох шалгуур болон тохирох хэмжилтийн нотолгоог сонгоно.', 'Choose the criterion and applicable evidence for the report.'],
+      check: ['Төхөөрөмж, цэг, чиглэл, горим, RPM, ачаалал, калибровк, нэгж, зурвасыг шалгана.', 'Checks asset, point, axis, mode, RPM, load, calibration, units and frequency band.'],
+      action: ['Спектрийн шинжилгээнд PSD зурвасаа шалгана. Тайлангийн RMS үнэлгээнд суваг бүрийн дүнг нягтална.', 'Check the PSD band in Spectrum analysis. Review every channel in the report’s RMS assessment.'],
       output: ['Хэрэглэх хүрээ нь тогтоогдсон тайлангийн үнэлгээний оролт.', 'A report assessment input with confirmed applicability.'],
     }, { flow: 'report' }),
   ],

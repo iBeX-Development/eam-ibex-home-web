@@ -1,8 +1,9 @@
+import { checkedAssessment, previewAssessment, checkFrozen } from './standard-report.js';
 import { withoutFields } from './metadata.js';
 import { requireStorage } from './storage-budget.js';
 import { measurementProvenance, referenceSha } from './measurement-provenance.js';
 import { checkedIds, decisionEvidence, reviewEvidence } from './review-evidence.js';
-import { assessmentStates, applicableEvidence, isConformance } from './standard-assessment.js';
+import { assessmentStates, historicalEvidence, isConformance } from './standard-assessment.js';
 import { canonicalJson, sameFingerprint, timestamp } from './input-validation.js';
 import { linkRemeasure } from './remeasure.js';
 import { calibrationApplies, calibrationRangeFlags } from './calibration.js';
@@ -18,12 +19,14 @@ import { fileDigest } from './import-batch.js';
 import { inspectMigration } from './migration.js';
 import { interpretation } from './v47-reference-comparison.js';
 import { bearingMarkers, bearingHarmonicLimits, bearingFamilies } from './chart-harmonics.js';
-import { bearingAt, validRpm } from './bearings.js';
+import { bearingReference, validRpm } from './bearings.js';
 import { bearingEntry, bearingReferenceFile, referenceList, writeReference, referenceFile } from './references.js';
 import { reportAiAttachment, reportAiEvidence } from './report-ai.js';
 import { operatingModeKey } from './migration-format.js';
 
 import { catalog, points } from '../measurement-points.js';
+import { norm, place } from './equipment.js';
+import { createType, equipmentDirectory, equipmentPoints, moveAsset, registerAssets, saveModel, saveInstallation } from './equipment-registry.js';
 const profiles = [
   { id: 'hann-welch-v1', version: 1, fftWindow: 'hann-symmetric', welchSamples: 4096 },
   { id: V47_FFT, version: 1, fftWindow: 'rectangular', welchSamples: 4096 },
@@ -32,7 +35,6 @@ const profiles = [
 ].map(profile => ({ ...profile, name: dspProfileName(profile.id) }));
 
 const allEquipment = async () => [...catalog, ...await list('equipment')];
-const allPoints = async () => [...points, ...await list('points')];
 const assetById = async id => catalog.find(item => item.id === id) ?? await get('equipment', id);
 const pointById = async id => points.find(item => item.id === id) ?? await get('points', id);
 async function classified(row) {
@@ -200,6 +202,8 @@ async function completeImport(meta, pending, session, original, priorAttempt = n
     id: original?.id ?? uid(), createdAt: original?.createdAt ?? now(),
     inputRevisionId, version: (original?.version ?? 0) + 1, sessionId: session.id, sessionName: session.name,
     pointId: point.id, pointCode: point.code, pointName: point.name, equipmentId: asset.id, equipmentCode: asset.code,
+    equipmentLocation: original?.equipmentLocation ?? place(asset),
+    bearingSuggestion: original ? original.bearingSuggestion : (point.bearingId ? { id: point.bearingId, name: point.bearingName } : null),
     equipmentName: asset.name, manufacturer: asset.manufacturer, model: asset.model, equipmentCategory: asset.categoryCode, measuredAt: session.measuredAt, operatingMode: session.operatingMode, loadCondition: session.loadCondition,
     sampleCount: result.sampleCount, sampleRate: result.sampleRate, rpm: manifest.iot?.measuredRpm ?? result.rpm, rpmSource: manifest.iot?.rpmSource ?? result.rpmSource,
     signalKind: result.kind, sourceFormat: result.format, amplitudeScale: result.scale, timeOrigin: result.timeOrigin,
@@ -330,10 +334,7 @@ async function runAnalysis(body, previousRun = null) {
       if (!entry || entry.status !== 'active') throw failure('Холхивчийн идэвхтэй хувилбар сонгоно уу.', 'BEARING_RELEASE_UNAVAILABLE');
       if (setting.referenceRpm != null && !validRpm(setting.referenceRpm)) throw failure('Лавлах RPM 0-ээс их байна.', 'INVALID_RPM');
       const referenceRpm = setting.referenceRpm ?? rpm;
-      bearing = { id: entry.id, name: entry.brand + ' ' + entry.model, version: entry.version, bundled: entry.bundled,
-        source: entry.source, filename: entry.filename,
-        sha256: entry.sha256, url: entry.url, rpm: referenceRpm, ring: setting.ring,
-        ...bearingAt(entry, referenceRpm, setting.ring) };
+      bearing = bearingReference(entry, referenceRpm, setting.ring);
     }
     const harmonicsAvailable = validRpm(rpm) && (setting?.rpm != null || body.commonRpm != null || reading.allowedAnalyses.includes('harmonics') || direct);
     inputs.push({ channelId, values: channel.signal.subarray(first, first + count), time: signal.time.subarray(first, first + count),
@@ -345,6 +346,7 @@ async function runAnalysis(body, previousRun = null) {
       sampleRate: reading.sampleRate, sampleCount: reading.sampleCount, rpm, rpmSource, measuredRpm: reading.rpm, harmonicsAvailable, bearing, version: reading.version,
       qualityStatus: reading.qualityStatus, flags: reading.flags, signalKind: reading.signalKind, amplitudeScale: reading.amplitudeScale, equipmentCode: reading.equipmentCode, equipmentName: reading.equipmentName,
       pointId: reading.pointId, equipmentId: reading.equipmentId, pointCode: reading.pointCode, pointName: reading.pointName,
+      equipmentLocation: reading.equipmentLocation, bearingSuggestion: reading.bearingSuggestion,
       equipmentCategory: reading.equipmentCategory, operatingMode: reading.operatingMode, loadCondition: reading.loadCondition,
       calibrationRef: reading.calibrationRef, calibration: reading.calibration,
       synthetic: reading.sourceSha256 === referenceSha || !!reading.manifest?.iot?.synthetic, sourceDataset: reading.sourceDataset ?? null, sensorId: reading.sensorId, sourceColumn: channel.sourceColumn,
@@ -640,10 +642,10 @@ async function availableApprovals(query) {
   return { items, nextCursor: null };
 }
 
-function checkStandardOutcome(assessment, runs, linked, activeReference) {
+function checkLegacyOutcome(assessment, runs, linked, activeReference) {
   if (!isConformance(assessment?.outcome)) return;
   const ids = checkedIds(assessment.evidenceIds);
-  const rows = applicableEvidence(activeReference, linked).filter(item => ids.includes(item.row.id));
+  const rows = historicalEvidence(activeReference, linked).filter(item => ids.includes(item.row.id));
   if (activeReference?.status !== 'active' || rows.length !== ids.length ||
       runs.some(run => run.channels.some(channel => !rows.some(item => item.run.id === run.id && item.channel.id === channel.id)))) {
     throw failure('Стандартын хамрах хүрээнд таарах, хянасан RMS нотолгоо суваг бүрд шаардлагатай. / Every selected channel requires reviewed RMS evidence within the standard’s scope.',
@@ -674,7 +676,10 @@ async function saveReport(body) {
     ? checked((await list('reports')).find(item => item.versions.at(-1).id === body.previousVersionId))
     : { id: uid(), createdAt: now(), versions: [] };
   let standardAssessment = null;
-  if (body.standardAssessment) {
+  if (body.standardAssessment?.automatic || isConformance(body.standardAssessment?.outcome)) {
+    const result=await checkedAssessment(body.standardAssessment,analyses,links);
+    standardAssessment={...result,recordedAt:now(),recordedBy:actor,recordedById:actorId};
+  } else if (body.standardAssessment) {
     const { source, clause, scope, comparison, referenceId, outcome = 'not_assessed', evidenceIds = [] } = body.standardAssessment;
     if (!Object.hasOwn(assessmentStates, outcome)) throw failure('Стандартын төлөв буруу байна. / Invalid assessment status.', 'STANDARD_OUTCOME_INVALID');
     const previousReference = report.versions.at(-1)?.snapshot.standardAssessment?.reference;
@@ -692,13 +697,13 @@ async function saveReport(body) {
       comparison: filled(comparison, 900), outcome, evidenceIds: isConformance(outcome) ? evidenceIds : [],
       recordedAt: now(), recordedBy: actor, recordedById: actorId, ...(reference ? { referenceId, reference } : {}),
     };
-    checkStandardOutcome(standardAssessment, analyses, links.flatMap(link => link.evidence), reference);
+
   }
   const ai = body.ai == null ? null : await reportAiAttachment(body.ai, body.analysisIds, body.decisionIds, links);
   const conclusion = ai && typeof body.conclusion === 'string'
     ? [body.conclusion.trim(), ai.draftText].filter(Boolean).join('\n\n') : body.conclusion;
   const snapshot = { title: filled(body.title, 160), conclusion: filled(conclusion, 5000), author: actor, authorId: actorId,
-    analyses, decisions, standardAssessment, standardStatus: assessmentStates[standardAssessment?.outcome ?? 'not_assessed'][0],
+    analyses, decisions, standardAssessment, standardStatus: standardAssessment ? assessmentStates[standardAssessment.outcome][0] : 'Ерөнхий тайлан · Стандартын үнэлгээгүй',
     ...(ai ? { ai } : {}) };
   const snapshotSha256 = await sha256(textBytes(JSON.stringify(snapshot)));
   const version = { id: uid(), number: report.versions.length + 1, status: 'DRAFT', snapshot, snapshotSha256,
@@ -714,6 +719,7 @@ async function approveReport(report, body) {
     throw failure('Сүүлийн ноорог хувилбарыг сонгоно уу.', 'REPORT_NOT_DRAFT', 409);
   }
   const snapshot = version.snapshot;
+  if(version.snapshotSha256!==await sha256(textBytes(JSON.stringify(snapshot))))throw failure('Тайлангийн хэш зөрлөө. / Report digest mismatch.','REPORT_DIGEST_MISMATCH');
   const links = await reportLinks(snapshot.analyses, snapshot.decisions.map(item => item.id), true);
   if (!links.some(link => link.decision.id === body.decisionId)) {
     throw failure('Тайлангийн батлах шийдвэр сонгоно уу. / Select an approval linked to the report.', 'APPROVAL_EVIDENCE_REQUIRED', 409);
@@ -726,7 +732,7 @@ async function approveReport(report, body) {
     throw failure('Стандартын үнэлгээний төлөвийг шинэ хувилбарт бүртгэнэ үү. / Record the assessment status in a new revision.', 'STANDARD_REVIEW_REQUIRED', 409);
   }
   if (isConformance(assessment?.outcome)) {
-    checkStandardOutcome(assessment, snapshot.analyses, links.flatMap(link => link.evidence), await get('standards', assessment.referenceId));
+    await checkedAssessment(assessment,snapshot.analyses,links,{approval:true});
   }
   for (const old of report.versions) if (old.status === 'APPROVED') old.status = 'SUPERSEDED';
   version.status = 'APPROVED';
@@ -743,6 +749,9 @@ async function prepareExport(report, body) {
   if (body.format === 'pdf' && !view.approvedAt) {
     throw failure('PDF татахын өмнө дүгнэлтээ батална уу.', 'APPROVAL_REQUIRED', 409);
   }
+  if (view.snapshotSha256!==await sha256(textBytes(JSON.stringify(view.snapshot)))) {
+    throw failure('Тайлангийн хэш зөрлөө. / Report digest mismatch.','REPORT_DIGEST_MISMATCH');
+  }
   if (view.approvedAt) {
     const snapshot = view.snapshot;
     const links = await reportLinks(snapshot.analyses, snapshot.decisions.map(item => item.id));
@@ -751,7 +760,11 @@ async function prepareExport(report, body) {
       throw failure('Энэ тайлангийн стандартын үнэлгээг шинэ хувилбараар баталгаажуулна уу. / Revalidate this report’s standard assessment in a new revision.',
         'STANDARD_REVIEW_REQUIRED', 409);
     }
-    if (isConformance(assessment?.outcome)) checkStandardOutcome(assessment, snapshot.analyses, links.flatMap(link => link.evidence), assessment.reference);
+    if (isConformance(assessment?.outcome)) {
+      const evidence=links.flatMap(link=>link.evidence);
+      if(assessment.schema===2) checkFrozen(assessment,snapshot.analyses,evidence);
+      else checkLegacyOutcome(assessment,snapshot.analyses,evidence,assessment.reference);
+    }
   }
   const vectors = (await Promise.all(view.snapshot.analyses.flatMap(run => run.series.map(item => get('series', item.id))))).map(checked);
   const reportData = { ...view, lang: body.lang === 'en' ? 'en' : 'mn' };
@@ -827,7 +840,7 @@ async function exportAnalysis(id, method, query) {
     name: 'Vibration_' + method + '_' + id.slice(0, 8) + '.xlsx' };
 }
 
-function referenceComparison(run, series, query) {
+function referenceComparison(run, series, query, overlay) {
   const channel = run.channels.find(item => item.id === series.channelId);
   if (!channel || !series.values?.length || series.values.length < 3) return null;
   const x = series.axis ?? Float64Array.from(series.values, (_, i) => series.x0 + i * series.step);
@@ -845,7 +858,7 @@ function referenceComparison(run, series, query) {
   const hzTolerance = nonnegative('hzTolerance');
   const limit = Number(query.get('bearingOrders'));
   const families = query.getAll('family').filter(value => bearingFamilies.includes(value));
-  const catalogue = channel.bearing;
+  const catalogue = overlay ?? channel.bearing;
   const sameRpm = catalogue?.rpm === channel.rpm;
   const manual = bearingFamilies.flatMap(name => {
     const hz = nonnegative(name);
@@ -878,7 +891,13 @@ async function routeRead(group, id, action, query) {
   const search = query.get('search')?.trim().toLocaleLowerCase();
   const matches = (...fields) => !search || fields.join(' ').toLocaleLowerCase().includes(search);
   if (group === 'points' && action === 'calibrations') return page(order(await listIndexed('calibrations', 'byPoint', id)), query);
-  if (group === 'equipment') return page(id ? (await allPoints()).filter(item => item.equipmentId === id) : await allEquipment(), query);
+  if (group === 'equipment-directory') return equipmentDirectory();
+  if (group === 'equipment') {
+    if (action === 'detail') return checked(await assetById(id));
+    const rows = id ? await equipmentPoints(id) : await allEquipment();
+    if (action === 'options' || query.get('options') === '1') return { items: rows };
+    return page(rows, query);
+  }
   if (group === 'bearings' && id && !action) return checked(await bearingEntry(id));
   if (group === 'bearings' || group === 'standards') return referenceList(group, query.get('status'));
   if (group === 'points' && action === 'sessions') return page(order(await listIndexed('sessions', 'byPoint', id)), query);
@@ -910,7 +929,7 @@ async function routeRead(group, id, action, query) {
       .every(([key, name]) => !query.has(key) || query.get(key) === row[name])
       && (!query.has('from') || row.measuredAt >= query.get('from'))
       && (!query.has('before') || row.measuredAt < query.get('before'))
-      && matches(row.id, row.filename, row.sessionName, row.measuredAt, row.equipmentCode, row.pointCode, row.pointName,
+      && matches(row.id, row.filename, row.sessionName, row.measuredAt, row.equipmentCode, row.equipmentLocation, row.pointCode, row.pointName,
         row.manufacturer, row.model, ...row.channels.map(channel => channel.axis));
     if (query.get('includeFolders') === '0' && !query.has('folder')) {
       const result = await indexPage('records', query, row => visible(decorate(row)));
@@ -934,12 +953,26 @@ async function routeRead(group, id, action, query) {
       && row.channels.some(channel => channel.axis === folder.path[4])) : filtered, query), folders: [...folders.values()] };
   }
   if (group === 'analyses') {
-    if (action === 'series') {
+    if (action === 'series' || action === 'comparison') {
       const series = checked(await get('series', query.get('seriesId')));
       if (series.analysisId !== id) throw notFound();
       const spectral = ['fft', 'spectrum'].includes(series.method);
       const run = spectral && !query.has('near') ? checked(await get('runs', id)) : null;
       const v47 = isV47Profile(run?.profileId);
+      // Read saved bins for peak matching independently of the chart's sampled traces.
+      if (action === 'comparison') {
+        if (!v47 || run.status !== 'SUCCEEDED') throw notFound();
+        let overlay;
+        if (query.has('referenceId')) {
+          const target = run.channels.find(channel => channel.id === series.channelId);
+          if (!target || !validRpm(target.rpm)) throw notFound();
+          const entry = checked(await bearingEntry(query.get('referenceId')));
+          if (entry.status !== 'active') throw notFound();
+          overlay = bearingReference(entry, Number(query.get('referenceRpm')), query.get('referenceRing'));
+          if (overlay.issue) throw notFound();
+        }
+        return referenceComparison(run, series, query, overlay);
+      }
       const plot = trimmedPlot(series, query, v47);
       if (v47 && query.get('reference') === '1') plot.comparison = referenceComparison(run, series, query);
       return { ...plot, originalCount: series.pointCount, xUnit: series.xUnit, yUnit: series.yUnit };
@@ -960,6 +993,11 @@ async function routeRead(group, id, action, query) {
     return { ...review, remeasureTasks, analyses: (await Promise.all(review.analysisIds.map(run => get('runs', run)))).map(checked) };
   }
   if (group === 'reports') {
+    if (id === 'standard-preview') {
+      const runs=await analysisRuns((query.get('analyses')||'').split(','));
+      const links=await reportLinks(runs,(query.get('decisions')||'').split(','),true);
+      return previewAssessment(runs,links);
+    }
     if (id === 'approval-options') return availableApprovals(query);
     if (id) return reportView(checked(await get('reports', id)), query.get('versionId'));
     const result = await indexPage('reports', query, item => matches(item.id, item.createdAt, item.versions.at(-1)?.snapshot.title));
@@ -1026,18 +1064,16 @@ async function routeWrite(group, id, action, body, idempotencyKey) {
     return { items: entries.map(entry => entry.view), storage };
   }
   if (group === 'bearings' || group === 'standards') return writeReference(group, id, action, body);
-  if (group === 'equipment' && !id) {
-    const code = filled(body.code, 40);
-    if ((await allEquipment()).some(item => item.code.toLowerCase() === code.toLowerCase())) throw failure('Төхөөрөмжийн код давхардсан.', 'DUPLICATE_ASSET');
-    const asset = { id: uid(), code, name: filled(body.name, 120), manufacturer: filled(body.manufacturer, 100),
-      model: filled(body.model, 100), category: filled(body.category, 100), categoryCode: body.categoryCode || 'other' };
-    await write([['equipment', asset], audit('equipment.create', asset.id)]);
-    return asset;
-  }
+  if (group === 'equipment-types') return createType(body);
+  if (group === 'equipment-models') return saveModel(body);
+  if (group === 'equipment-batch') return registerAssets(body.rows);
+  if (group === 'equipment' && !id) return (await registerAssets([body],body.saveAsModel===true))[0];
+  if (group === 'equipment' && id && action === 'installation') return saveInstallation(id,body);
+  if (group === 'equipment' && id && action === 'location') return moveAsset(id,body);
   if (group === 'equipment' && id && action === 'points') {
     const asset = checked(await assetById(id));
     const code = filled(body.code, 40);
-    if ((await allPoints()).some(item => item.equipmentId === id && item.code.toLowerCase() === code.toLowerCase())) throw failure('Цэгийн код давхардсан.', 'DUPLICATE_POINT');
+    if ((await equipmentPoints(id)).some(item => norm(item.code) === norm(code))) throw failure('Цэгийн код давхардсан. / Duplicate point code.', 'DUPLICATE_POINT');
     const shaftName = filled(body.shaftName, 100);
     const point = { id: uid(), equipmentId: id, code, name: filled(body.name, 120), axis: filled(body.axis, 40),
       shaftName, shaftId: asset.id + '/' + shaftName.toLowerCase(), sensorLabel: body.sensorLabel?.trim().slice(0, 100) };
@@ -1114,7 +1150,7 @@ async function routeWrite(group, id, action, body, idempotencyKey) {
 function routeRole(group, id, action, method) {
   if (['admin', 'backup', 'storage', 'migration'].includes(group)) return 'admin';
   if (method === 'GET') return;
-  if (['bearings', 'standards', 'equipment'].includes(group) || (group === 'points' && action === 'calibrations')) return 'admin';
+  if (['bearings', 'standards', 'equipment','equipment-types','equipment-models','equipment-batch'].includes(group) || (group === 'points' && action === 'calibrations')) return 'admin';
   if ((group === 'reports' && action !== 'exports') || (group === 'reviews' && id)) return 'analyst';
   if (['imports', 'records', 'analyses', 'points', 'reviews'].includes(group)) return 'operator';
 }

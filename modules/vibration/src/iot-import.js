@@ -1,9 +1,13 @@
 // Bind an immutable server capture to a local measurement and retain its evidence IDs.
-export async function captureForm(device,p,buffer) {
+export async function verifyWave(p,buffer) {
   const w=p.wave;
   if(!w) throw new Error('WAVE_REQUIRED');
   const hash=await crypto.subtle.digest('SHA-256',buffer);
   if(Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')!==w.sha256) throw new Error('CHECKSUM');
+}
+export async function captureForm(device,p,buffer) {
+  await verifyWave(p,buffer);
+  const w=p.wave;
   const channels=['X','Y','Z'].map((axis,column)=>({column,name:axis,axis,
     unit:w.unit==='m/s^2'?'m/s²':w.unit,gain:w.gain,offset:0}));
   const manifest={

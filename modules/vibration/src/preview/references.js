@@ -1,14 +1,15 @@
 import { withoutFields } from './metadata.js';
-import { assessmentScope } from './standard-assessment.js';
+import { ruleKey,validatePeriod } from './standard-assessment.js';
+import { bindScope, changeStandard } from './standard-workflow.js';
 import { bearingKey, readBearings } from './bearings.js';
 import { catalogueRows, isV47Bearing, referenceCsv, v47Bearing, v47BearingSummaries } from './catalogue-v47.js';
 import { fileDigest } from './import-batch.js';
 import { extension } from './import-tables.js';
-import { auditEntry as publishAudit, get, list, write } from './store.js';
+import { auditEntry as publishAudit, get, list, write, workspaceActor } from './store.js';
 
 const fail = (mn, en) => new Error(mn + ' / ' + en);
 const text = (value, max = 240) => (typeof value === 'string' ? value.trim() : '').slice(0, max);
-const identity = value => value.toLowerCase().replace(/\s+/g, ' ');
+
 const now = () => new Date().toISOString();
 const uid = () => crypto.randomUUID();
 const referenceOrder = (a, b) => b.createdAt.localeCompare(a.createdAt);
@@ -57,6 +58,7 @@ export async function writeReference(kind, id, action, body) {
   if (id && action === 'status') {
     const current = await get(kind, id);
     if (!current || !statuses[current.status].includes(body.status)) throw fail('Төлөвийн шилжилт буруу байна.', 'Invalid status transition.');
+    if (kind === 'standards') return changeStandard(current,body);
     const time = now();
     const superseded = body.status === 'active' ? (await list(kind)).filter(item => item.key === current.key && item.status === 'active') : [];
     const next = { ...current, status: body.status, updatedAt: time,
@@ -101,10 +103,15 @@ const allowedFileTypes = {
 };
 async function saveStandard(form) {
   const row = JSON.parse(form.get('metadata'));
-  const entry = Object.fromEntries(['title', 'code', 'edition', 'clause', 'metric', 'unit', 'equipment', 'regime', 'band', 'rule', 'rights']
+  const entry = Object.fromEntries(['title', 'code', 'edition', 'clause', 'metric', 'unit', 'equipment', 'regime', 'band', 'rule', 'rights','publisher','replacesId','validFrom','validThrough']
     .map(key => [key, text(row[key], key === 'rule' ? 1000 : 240)]));
+  validatePeriod(entry);
   entry.url = url(text(row.url, 2000));
-  entry.applicability = assessmentScope(row.applicability);
+  entry.applicability = await bindScope({...entry,applicability:row.applicability});
+  if(entry.applicability) {
+    const a=entry.applicability;
+    Object.assign(entry,{metric:a.quantity,unit:a.unit,equipment:a.equipment,regime:a.regime,band:a.startHz+'–'+a.endHz+' Hz'});
+  }
   if (['title', 'code', 'edition', 'clause', 'metric', 'unit', 'equipment', 'regime'].some(key => !entry[key])) {
     throw fail('Дугаар, хэвлэл, заалт, хэмжигдэхүүн, нэгж, төхөөрөмж, горимыг бөглөнө үү.', 'Complete the document identity and measurement scope.');
   }
@@ -118,14 +125,18 @@ async function saveStandard(form) {
     attachment = { name: file.name, sha256: await fileDigest(file), mime };
   }
   if (!entry.url && !attachment) throw fail('Эхийн холбоос эсвэл зөвшөөрсөн хавсралт оруулна уу.', 'Add a source URL or authorized attachment.');
-  const key = JSON.stringify([entry.code, entry.edition, entry.clause, entry.metric, entry.unit, entry.equipment, entry.regime, entry.band].map(identity));
+  const key = ruleKey(entry);
   const versions = (await list('standards')).filter(item => item.key === key);
-  const issued = versions.find(item => Object.entries(entry).every(([field, value]) => field === 'applicability' ? JSON.stringify(item[field] ?? null) === JSON.stringify(value) : item[field] === value)
+  const {actorId,actor}=workspaceActor();
+  if(entry.replacesId && !versions.some(item=>item.id===entry.replacesId && item.status==='active')) {
+    throw fail('Зөвхөн ижил хүрээтэй идэвхтэй хувилбарыг орлуулна.','Only an active revision with the same scope may be replaced.');
+  }
+  const issued = versions.find(item => item.status!=='archived' && item.createdById===actorId && Object.entries(entry).every(([field, value]) => field === 'applicability' ? JSON.stringify(item[field] ?? null) === JSON.stringify(value) : item[field] === value)
     && (item.attachment?.sha256 ?? null) === (attachment?.sha256 ?? null));
   if (issued) return issued;
   const createdAt = now();
-  const stored = { ...entry, id: uid(), key, version: 1 + Math.max(0, ...versions.map(item => item.version)), attachment,
-    status: 'draft', createdAt, updatedAt: createdAt, history: [{ status: 'draft', time: createdAt }] };
+  const stored = { ...entry, schema:2,createdById:actorId,createdBy:actor,id: uid(), key, version: 1 + Math.max(0, ...versions.map(item => item.version)), attachment,
+    status: 'draft', createdAt, updatedAt: createdAt, history: [{ status: 'draft', time: createdAt,actorId,actor }] };
   await write([['standards', stored], publishAudit('standards.create', stored.id),
     ...(attachment ? [['sources', { id: attachment.sha256, blob: file }]] : [])]);
   return stored;

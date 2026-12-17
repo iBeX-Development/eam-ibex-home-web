@@ -1,11 +1,13 @@
+import { requireLive } from '../environment.js';
 import { monitoringRows } from './monitoring.js';
 
-export const databaseVersion = 9;
+export const databaseVersion = 10;
 const legacyName = 'full-vibration-trial-1';
 let workspace;
 let name;
 
 export function configureWorkspace(profile) {
+  requireLive();
   if (!/^[a-f0-9]{64}$/.test(profile?.workspaceId ?? '') || !['viewer', 'operator', 'analyst', 'admin'].includes(profile.role)
     || !Array.isArray(profile.roles) || typeof profile.name !== 'string') {
     throw new Error('Invalid workspace identity.');
@@ -39,10 +41,11 @@ export const auditEntry = (name, objectId, objectVersion) => ['audit', {
 }];
 export const stores = ['sessions', 'records', 'revisions', 'signals', 'sources', 'imports', 'jobs',
   'runs', 'series', 'reviews', 'reports', 'exports', 'audit', 'remeasure', 'pendingImports', 'experiments', 'batches', 'trainingLabels', 'trainingRuns', 'modelDecisions',
-  'bearings', 'standards', 'equipment', 'points', 'taxonomy', 'calibrations', 'classificationHistory'];
+  'bearings', 'standards', 'equipment', 'equipmentModels', 'equipmentTypes', 'points', 'taxonomy', 'calibrations', 'classificationHistory'];
 const leaseStore = 'writeLeases';
 export const monitoringStore = 'monitoringSummaries';
 const indexed = {
+  points: { byEquipment: 'equipmentId' },
   sessions: { byRequest: 'requestKey', byPoint: 'pointId' },
   imports: { byRequest: 'key' },
   jobs: { byStatus: 'status' },
@@ -85,6 +88,7 @@ function saveMonitoring(tx, run) {
 }
 
 function database() {
+  requireLive();
   workspaceActor();
   if (!connection) connection = new Promise((resolve, reject) => {
     const request = indexedDB.open(name, databaseVersion);
@@ -256,10 +260,10 @@ export async function snapshotRows() {
   });
 }
 
-export async function update(store, id, change) {
+export async function update(store, id, change, auditRow) {
   const db = await database();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, 'readwrite');
+    const tx = db.transaction(auditRow?[store,'audit']:store, 'readwrite');
     const table = tx.objectStore(store);
     const reader = table.get(id);
     let changed;
@@ -270,6 +274,7 @@ export async function update(store, id, change) {
         const current = reader.result;
         if (current == null || change(current) === false) return;
         table.put(store === 'reviews' ? withReviewIndexes(current) : current);
+        if(auditRow)tx.objectStore('audit').put(auditRow[1]);
         changed = current;
       } catch (issue) {
         tx.abort();

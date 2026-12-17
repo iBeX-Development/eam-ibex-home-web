@@ -1,0 +1,107 @@
+body:has(.signal-picker[open]) { overflow:hidden }
+.signal-picker {
+  --teal:#096f64;
+  position:fixed;inset:0 0 0 auto;width:min(570px,100vw);max-width:100vw;
+  height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;
+  overflow:hidden;background:var(--surface);color:var(--ink);font-size:.8125rem;
+  box-shadow:-12px 0 65px #101f4133;
+}
+:root[data-theme=dark] .signal-picker {--teal:#6ad6c1}
+.signal-picker::backdrop {background:#0b193654}
+.signal-shell {height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.signal-shell header,.signal-shell footer {padding:17px 22px}
+.signal-shell header {border-bottom:1px solid var(--line)}
+.signal-shell footer {border-top:1px solid var(--line);padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.signal-shell footer .btn.primary {flex:1;white-space:normal;line-height:1.35;min-height:40px}
+.signal-picker h2 {font-size:1.25rem;font-weight:600;line-height:1.25}
+.signal-picker h3 {font-size:.9375rem;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
+.signal-picker p,.signal-picker small,.signal-picker figcaption,.signal-picker dt {font-size:.75rem;color:var(--muted);line-height:1.47;overflow-wrap:anywhere}
+.signal-picker p {margin:6px 0 0}
+.signal-picker .push {margin-left:auto}
+.signal-picker button,.signal-picker input,.signal-picker select {min-width:0;font-size:.75rem;color:inherit}
+.signal-picker button:not(.btn) {background:transparent;border:0}
+.signal-picker button.btn.primary:enabled {color:var(--accent-text)}
+.signal-picker button.btn:disabled {color:var(--muted)}
+.signal-picker svg {flex:none}
+.signal-flex {display:flex;align-items:center;gap:9px}
+.signal-teal {color:var(--teal)}
+.signal-picker .signal-tool,.signal-picker .signal-text {display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:33px;padding:5px 8px;border-radius:7px}
+.signal-picker .signal-text {color:var(--accent);padding-inline:0}
+.signal-picker .signal-tool:hover,.signal-picker .signal-tool[aria-expanded=true] {background:var(--mint);color:var(--accent)}
+.signal-picker .signal-text:hover {text-decoration:underline}
+.signal-body {padding:18px 22px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.signal-search label {flex:1;position:relative;min-width:0}
+.signal-search label svg {position:absolute;left:10px;top:11px;color:var(--muted)}
+.signal-picker input,.signal-picker select,.signal-search .signal-tool {height:38px;padding:0 9px;border:1px solid var(--control-line);border-radius:7px;background:var(--surface)}
+.signal-picker input {width:100%;padding-left:32px}
+.signal-filters {display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;background:var(--bg);border-radius:10px;padding:12px;margin-top:12px}
+.signal-filters label {min-width:0;color:var(--muted);font-size:.75rem}
+.signal-filters select {display:block;width:100%;color:var(--ink);margin-top:4px}
+.signal-filters button {align-self:end}
+.signal-tabs {border-bottom:1px solid var(--line);margin:10px 0 2px;gap:15px}
+.signal-picker .signal-tabs button {min-height:38px;padding:4px 0;color:var(--muted);border-bottom:2px solid transparent}
+.signal-picker .signal-tabs button[aria-pressed=true] {border-color:var(--teal);color:var(--teal);font-weight:600}
+.signal-list {display:grid;gap:6px;max-height:clamp(156px,27vh,312px);padding:5px 4px;margin-inline:-4px;overflow:auto}
+.signal-picker .signal-list button[aria-pressed] {
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-radius:9px;
+  padding:10px 12px;border:1px solid var(--line)
+}
+.signal-list .signal-pick {display:grid;place-items:center;color:var(--surface);width:18px;height:18px;
+  border-radius:50%;border:1px solid var(--control-line);flex:none}
+.signal-picker .signal-list button[aria-pressed=true],.signal-picker .signal-list button[aria-pressed]:hover {
+  border-color:var(--teal);background:color-mix(in srgb,var(--teal) 5%,var(--surface))
+}
+.signal-list button[aria-pressed=true] .signal-pick {border-color:var(--teal);background:var(--teal)}
+.signal-reading {display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.signal-reading strong {font-size:.8125rem;font-weight:550}
+.signal-tags {margin-left:auto;display:grid;gap:4px;justify-items:end;max-width:32%}
+.signal-tag {background:color-mix(in srgb,var(--teal) 10%,var(--surface));color:var(--teal);font-size:.71rem;line-height:1.4;
+  display:inline-block;border-radius:5px;padding:3px 6px;overflow-wrap:anywhere}
+.signal-picker .signal-note,.signal-picker .signal-error,.signal-tag.caution {color:var(--amber);background:var(--amber-bg)}
+.signal-picker .signal-note,.signal-picker .signal-error {padding:9px 10px;border-radius:7px;margin:8px 0}
+.signal-picker .signal-error {color:var(--red);background:var(--red-bg)}
+.signal-empty {text-align:center;padding:42px 10px}
+.signal-selected {border-top:1px solid var(--line);margin-top:10px;padding-top:12px}
+.signal-selected>.signal-flex {flex-wrap:wrap;gap:5px}
+.signal-selected>p {margin-top:1px}
+.signal-selected dl {display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0;gap:10px;padding:10px 12px;background:var(--bg);border-radius:9px}
+.signal-selected dd {margin:1px 0 0;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.signal-axes {margin-top:12px;font-size:.75rem}
+.signal-axes span {margin-right:6px}
+.signal-picker .signal-axes button[aria-pressed] {display:flex;align-items:center;justify-content:center;gap:6px;min-width:53px;min-height:34px;border:1px solid var(--line);border-radius:7px}
+.signal-picker .signal-axes button[aria-pressed=true] {background:var(--mint);border-color:color-mix(in srgb,var(--accent) 46%,var(--line))}
+.signal-axes i {width:9px;height:9px;background:currentColor;border-radius:50%}
+.signal-line-0 {color:var(--accent)}
+.signal-line-1 {color:var(--teal)}
+.signal-line-2 {color:#bc6917}
+:root[data-theme=dark] .signal-line-2 {color:#ffc079}
+.signal-selected figure {margin:12px 0}
+.signal-selected figure svg {display:block;width:100%;height:82px;border-block:1px solid var(--line);background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/10% 100%}
+.signal-selected figcaption {margin-top:6px}
+.signal-picker.is-running {inset:auto 0 4vh;margin-inline:auto;width:min(760px,94vw);height:auto;max-height:90dvh;
+  border:1px solid var(--line);border-radius:14px;overflow:auto;box-shadow:0 12px 70px #101f413b}
+.signal-picker.is-running::backdrop {background:#0b193615}
+.signal-progress {padding:18px}
+.signal-progress h2 {font-size:.95rem}
+.signal-progress ol {display:flex;padding:0;margin:14px 0 0;gap:12px;list-style:none}
+.signal-progress li {font-size:.75rem;display:flex;gap:5px;align-items:center;color:var(--muted);flex:1}
+.signal-progress li span {display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:var(--subtle);flex:none}
+.signal-progress li.finished {color:var(--teal)}
+.signal-progress li.current {color:var(--accent);font-weight:600}
+.signal-progress li.current span {color:var(--accent-text);background:var(--accent)}
+@media(max-width:620px) {
+  .signal-progress ol {flex-direction:column;gap:8px}
+  .signal-picker header,.signal-body,.signal-picker footer {padding-inline:14px}
+  .signal-search {display:grid;grid-template-columns:1fr 1fr}
+  .signal-search label {grid-column:span 2}
+  .signal-picker .signal-list button[aria-pressed] {padding-inline:8px;gap:7px}
+  .signal-picker .signal-axes button[aria-pressed] {min-width:44px;padding:4px}
+  .signal-picker h2 {font-size:1.1rem}
+  .signal-picker .signal-tool {padding-inline:6px}
+  .signal-selected dl {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .signal-flex {gap:6px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .signal-picker[open]:not(.is-running) {animation:signal-enter .18s ease-out}
+  @keyframes signal-enter {from {transform:translateX(28px);opacity:.6}}
+}

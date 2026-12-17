@@ -74,3 +74,13 @@
   .workspace-landing .topbar-actions { margin-inline-start: auto; }
   .workspace:not(.workspace-landing) .topbar-name > span:last-child, .workspace:not(.workspace-landing) .v47-crumb-separator { display: none; }
 }
+
+@media(max-width:1180px) {
+  .workspace .topbar { flex-wrap:wrap; height:auto; min-height:58px; padding-block:8px; }
+  .workspace .topbar-actions { flex-wrap:wrap; max-width:100%; min-width:0; margin-inline-start:auto; gap:6px; }
+}
+@media(max-width:540px) {
+  .workspace .topbar-actions { width:100%; margin-inline:0; justify-content:flex-start; }
+  .workspace .topbar-actions .btn.small { padding-inline:8px; }
+  .workspace .topbar { gap:6px; position:relative; }
+}

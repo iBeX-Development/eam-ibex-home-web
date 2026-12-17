@@ -40,7 +40,7 @@ function summary(model) {
   return {
     id: prefix + model.id, key: bearingKey(model.manufacturer, model.designation),
     brand: model.manufacturer, model: model.designation, status: 'active', version: 47, bundled: true,
-    rowCount: model.row_count, speedMin: metadataNumber(model.speed_min_rpm), speedMax: metadataNumber(model.speed_max_rpm),
+    rowCount: model.row_count, speedMin: metadataNumber(model.speed_min_rpm), speedStep: metadataNumber(model.speed_step_rpm), speedMax: metadataNumber(model.speed_max_rpm),
     limitRpm: metadataNumber(model.limiting_speed_rpm),
   };
 }

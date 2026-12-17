@@ -1,0 +1,6 @@
+/* Environment entry stays accessible when the header collapses. */
+.topbar-actions .environment-switch {
+  border-color: color-mix(in srgb, #8961cf 48%, var(--line));
+  background: color-mix(in srgb, #8961cf 8%, var(--surface));
+  color: color-mix(in srgb, #8961cf 60%, var(--ink));
+}

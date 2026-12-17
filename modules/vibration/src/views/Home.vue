@@ -1,25 +1,30 @@
 <script setup>
+import { virtualMode } from '../environment.js';
 import { computed, defineAsyncComponent, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { ArrowLeft, ArrowRight, BrainCircuit, Pause, Play } from '@lucide/vue';
 import { auth, inputDataLabel, measurementsLabel, loadAccount, may, signInUrl, t } from '../client.js';
+import { useFlow } from '../flow/use-flow.js';
+import { Check, AlertCircle, ArrowUpRight } from '@lucide/vue';
+import FlowPicker from '../flow/FlowPicker.vue';
 import WorkflowIcon from '../components/WorkflowIcon.vue';
 import { drawFlowsheet, trainingPositions, inPathway, flowLinkKinds, workflowLinks } from '../flowsheet-layout.js';
 import '../flowsheet.css';
 
 const WorkflowDetail = defineAsyncComponent(() => import('../components/WorkflowDetail.vue'));
 const route = useRoute();
+const virtualPrompts = inject('virtualPrompts', null);
 
 const steps = [
   { id: 'equipment', to: '/assets', row: 1, column: 1, tone: 'reference', title: ['Төхөөрөмж', 'Equipment'],
     detail: ['Цэг, мэдрэгч, калибровк', 'Points, sensors, calibration'],
     relation: ['→ IoT холболт', '→ IoT connections'] },
-  { id: 'iot', to: '/iot', row: 1, column: 2, tone: 'reference', title: ['IoT холболт', 'IoT connections'],
+  { id: 'iot', to: '/iot', animateBorder: true, row: 1, column: 2, tone: 'reference', title: ['IoT холболт', 'IoT connections'],
     detail: ['Мэдрэгч, тренд, XYZ долгион', 'Sensors, trends, XYZ waveform'],
     relation: ['→ Оролт ба Дата', '→ Inputs & Data'] },
   { id: 'input', to: '/import', row: 2, column: 1, title: inputDataLabel,
     detail: ['IoT, файл, суваг, нэгж', 'IoT, files, channels, units'] },
-  { id: 'quality', to: '/import', row: 2, column: 2, title: ['Чанарын шалгалт', 'Quality checks'],
+  { id: 'quality', to: virtualMode ? '/import?step=quality' : '/import', row: 2, column: 2, title: ['Чанарын шалгалт', 'Quality checks'],
     detail: ['Fs, хугацаа, калибровк', 'Sample rate, time, calibration'] },
   { id: 'measurements', to: '/measurements', row: 2, column: 3, title: measurementsLabel,
     detail: ['Эх файл, сесс, суваг', 'Source files, sessions, channels'] },
@@ -28,7 +33,7 @@ const steps = [
   { id: 'review', to: '/reviews', row: 2, column: 5, title: ['Шинжээчийн хяналт', 'Expert review'],
     detail: ['Нотолгоо, шийдвэр', 'Evidence and decisions'] },
   { id: 'ai', to: '/ai-analysis', row: 1, column: 5, tone: 'ai', animateBorder: true, title: ['AI шинжилгээ', 'AI analysis'],
-    detail: ['Загварын үнэлгээ, LLM тайлбар', 'Model scoring and LLM interpretation'] },
+    detail: virtualMode ? ['Загварын үнэлгээ, тайлбар', 'Local model and explanation'] : ['Загварын үнэлгээ, LLM тайлбар', 'Model scoring and LLM interpretation'] },
   { id: 'report', to: '/reports', row: 2, column: 6, title: ['Тайлан ба стандарт', 'Reports & standards'],
     detail: ['Дүгнэлт, хувилбар', 'Findings and versions'] },
   { id: 'datasets', to: '/research', row: 1, column: 3, tone: 'dataset', title: ['Датасет ба туршилт', 'Datasets and experiments'],
@@ -39,18 +44,18 @@ const steps = [
     relation: ['→ Спектрийн шинжилгээ', '→ Spectrum analysis'] },
   { id: 'standards', to: '/standards', row: 1, column: 6, tone: 'reference', title: ['Стандартын сан', 'Standards library'],
     detail: ['Хэмжүүр, шалгуур', 'Metrics and criteria'],
-    relation: ['→ Тайлан ба стандарт', '→ Reports & standards'] },
+    relation: ['→ Спектрийн шинжилгээ, тайлан', '→ Spectrum analysis and reports'] },
   { id: 'overview', to: '/overview', row: 3, column: 3, title: ['Тойм', 'Overview'],
     detail: ['Хэмжилт, ажил, хяналтын төлөв', 'Measurements, jobs, review status'],
     relation: ['← Хэмжилт, шинжилгээ', '← Measurements, analysis'] },
   { id: 'monitoring', to: '/monitoring', row: 3, column: 4, title: ['Мониторинг', 'Monitoring'],
     detail: ['IoT тренд, PSD, загварын үнэлгээ', 'IoT trends, PSD and model scores'],
     relation: ['← Хэмжилтүүд, спектр', '← Measurements, spectrum'] },
-  { id: 'excel', to: '/analysis', row: 3, column: 5, tone: 'reference', title: ['Excel экспорт', 'Excel export'],
+  { id: 'excel', to: virtualMode ? '/reports?tab=export' : '/analysis', row: 3, column: 5, tone: 'reference', title: ['Excel экспорт', 'Excel export'],
     detail: ['Хэмжилт, спектр, тайлан', 'Measurements, spectra and reports'],
     relation: ['← Спектрийн шинжилгээ', '← Spectrum analysis'] },
   { id: 'admin', to: '/settings/admin', row: 3, column: 2, role: 'admin', tone: 'admin', title: ['Удирдлага', 'Administration'],
-    detail: ['Аудит, браузерын нөөц, сэргээх', 'Audit, local backup and restore'],
+    detail: virtualMode ? ['Сургалтын дүр, үйлдлийн түүх','Training roles and activity'] : ['Аудит, браузерын нөөц, сэргээх', 'Audit, local backup and restore'],
     relation: ['← Хэмжилтийн бүртгэл', '← Measurement records'] },
 ];
 const visibleSteps = computed(() => steps.filter(step => !step.role || may(step.role)));
@@ -120,6 +125,9 @@ const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const reducedMotion = ref(motion.matches);
 const pageVisible = ref(!document.hidden);
 const playing = computed(() => !paused.value && !reducedMotion.value && pageVisible.value);
+const {info,recent,offline,orbit,pulse,opened,ready,notice,mark,traced,pick,close,reopen,progress,running}
+  =useFlow(pageVisible,board,playing);
+const quick=id=>ready.value&&(id==='iot'||id==='analysis'&&!!recent.value);
 let observer;
 
 function updateMotionPreference() { reducedMotion.value = motion.matches; }
@@ -138,7 +146,7 @@ watch([visibleSteps, board, focus], observeBoard, { flush: 'post' });
 watch(() => selectedFlow.value?.id, async (id, previous) => {
   await nextTick();
   if (id) heading.value?.focus({ preventScroll: true });
-  else board.value?.querySelector('[data-flow-step="' + previous + '"]')?.focus({ preventScroll: true });
+  else board.value?.querySelector('[data-flow-step="' + previous + '"] a')?.focus({ preventScroll: true });
 }, { flush: 'post' });
 onMounted(() => {
   motion.addEventListener('change', updateMotionPreference);
@@ -159,7 +167,8 @@ onBeforeUnmount(() => {
     <header class="flow-heading">
       <div>
         <h1 id="flowsheet-title" ref="heading" tabindex="-1">{{ selectedFlow ? t(...selectedFlow.title) : t('Системийн ажлын дараалал', 'System workflow') }}</h1>
-        <p v-if="selectedFlow">{{ t('Алхам, салаа сонгож оролт, ажиллагаа, үр дүнг харна.', 'Select a step or branch to see its inputs, checks, and output.') }}</p>
+        <p v-if="selectedFlow && virtualPrompts?.[selectedFlow.id]" class="vguide">{{ t(...virtualPrompts[selectedFlow.id]) }}</p>
+        <p v-else-if="selectedFlow">{{ t('Алхам, салаа сонгож оролт, ажиллагаа, үр дүнг харна.', 'Select a step or branch to see its inputs, checks, and output.') }}</p>
         <p v-else>{{ t('Зангилаа сонгож тухайн хэсгийн дотоод урсгалыг нээнэ.', 'Select a node to open its detailed workflow.') }}</p>
       </div>
       <div class="flow-heading-actions">
@@ -168,6 +177,9 @@ onBeforeUnmount(() => {
             <ArrowLeft :size="15" aria-hidden="true"/>{{ t('Ерөнхий урсгалд буцах', 'Back to overview flow') }}
           </a>
         </RouterLink>
+        <button v-if="ready&&selectedFlow?.id==='iot'" type="button" class="btn small" aria-haspopup="dialog" @click="pick">
+          {{ t('Өгөгдөл сонгох','Select data') }} <ArrowUpRight :size="15" aria-hidden="true"/>
+        </button>
         <RouterLink v-if="workspaceTarget" :to="workspaceTarget" custom v-slot="{href, navigate}">
           <a :href="auth.status === 'guest' ? signInUrl(workspaceTarget) : href"
             :target="auth.status === 'guest' ? '_top' : undefined"
@@ -186,9 +198,11 @@ onBeforeUnmount(() => {
       <p>{{ t('Хэрэглэгчийн мэдээллийг ачаалж чадсангүй.', 'The account could not be loaded.') }}</p>
       <button type="button" class="btn small" @click="loadAccount">{{ t('Дахин оролдох', 'Retry') }}</button>
     </div>
+    <FlowPicker v-if="opened" @close="close" @progress="progress"/>
     <WorkflowDetail v-if="selectedFlow" :key="selectedFlow.id" :flow-id="selectedFlow.id"
       :flows="visibleSteps" :base-query="overviewQuery" :playing="playing"/>
     <template v-else>
+    <div v-if="notice" role="alert" class="flash warn">{{ notice }}</div>
     <div class="flow-switch">
       <nav class="flow-picks" :aria-label="t('Урсгал сонгох','Workflow view')">
         <RouterLink v-for="p in paths" :key="p.id" replace :aria-current="focus===p.id?'page':undefined"
@@ -209,7 +223,7 @@ onBeforeUnmount(() => {
         </RouterLink></div>
       </section>
     </div>
-    <nav v-else ref="board"  class="flow-board" :data-pathway="focus" :aria-label="t('Ажлын үе шатууд', 'Workflow steps')">
+    <nav v-else ref="board"  class="flow-board" :class="{'flow-running':running}" :data-pathway="focus" :aria-label="t('Ажлын үе шатууд', 'Workflow steps')">
       <ul class="flow-legend">
         <li v-for="item in legend.filter(x=>focus!=='training'||x.kind!=='ai')" :key="item.kind" :class="'flow-kind-' + item.kind">
           <span aria-hidden="true"></span>{{ t(...item.label) }}
@@ -224,7 +238,7 @@ onBeforeUnmount(() => {
           </marker>
         </defs>
         <g v-for="link in drawing.links" :key="link.from + '-' + link.to"
-          :class="'flow-kind-' + link.kind" :data-flow-link="link.from + '-' + link.to">
+          :class="['flow-kind-' + link.kind,{'flow-traced':traced(link)}]" :data-flow-link="link.from + '-' + link.to">
           <path class="flow-trace" :d="link.path" :marker-end="'url(#flow-tip-' + link.kind + ')'"/>
           <g v-if="playing" :key="link.path" class="flow-runners">
             <g v-for="begin in link.motion.starts" :key="begin" class="flow-runner" opacity="0">
@@ -242,25 +256,51 @@ onBeforeUnmount(() => {
       </svg>
       <RouterLink v-for="step in boardSteps" :key="step.id" :to="{path: '/', query: {...overviewQuery, flow: step.id}}"
         custom v-slot="{href, navigate}">
-        <a :href="href" :data-flow-step="step.id" :data-flow-tone="step.tone"
-          class="flow-step" :class="{ 'flow-step-main': step.row === 2,'flow-muted': focus!=='all' && !highlighted.has(step.id) }"
-          :style="{ '--flow-row': step.row, '--flow-column': step.column }" @click="navigate">
-          <svg v-if="step.animateBorder && playing && drawing.positions[step.id]" class="flow-step-border" aria-hidden="true">
+        <div :data-flow-step="step.id" :data-flow-tone="step.tone" :data-phase="mark(step.id)"
+          :data-quick="quick(step.id)||undefined"
+          class="flow-step" :class="{ 'flow-step-main': step.row === 2,'flow-packet':step.id==='iot'&&pulse&&playing,
+              'flow-radio':step.id==='iot'&&playing&&info?.online>0,
+              'flow-muted': !mark(step.id) && focus!=='all' && !highlighted.has(step.id) }"
+          :style="{ '--flow-row': step.row, '--flow-column': step.column }">
+          <svg v-if="step.animateBorder && playing && drawing.positions[step.id] && (step.id!=='iot'||orbit)" class="flow-step-border" aria-hidden="true">
             <rect v-for="layer in 3" :key="layer" :class="'flow-step-border-' + layer" x="1" y="1"
               :width="drawing.positions[step.id].width - 2" :height="drawing.positions[step.id].height - 2" rx="13" pathLength="100"/>
           </svg>
+          <span v-if="mark(step.id)" class="flow-stage-dot" aria-hidden="true">
+            <Check v-if="mark(step.id)==='done'" :size="13"/><AlertCircle v-else-if="mark(step.id)==='error'" :size="13"/><span v-else>●</span>
+          </span>
           <span class="flow-step-icon">
             <BrainCircuit v-if="step.id === 'ai'" :size="27" :stroke-width="1.65" aria-hidden="true"/>
             <WorkflowIcon v-else :name="step.id"/>
           </span>
           <span class="flow-step-copy">
-            <strong>{{ t(...step.title) }}</strong>
-            <small>{{ t(...(focus==='training' && trainingNotes[step.id] || step.detail)) }}</small>
+            <a :href="href" class="flow-step-link" @click="navigate"><strong>{{ t(...step.title) }}</strong></a>
+            <template v-if="quick(step.id)&&step.id==='iot'">
+              <small v-if="offline">{{ t('Холболтыг шалгах','Check connection') }}</small>
+              <small v-else-if="!info">{{ t('Холболт шалгаж байна…','Checking connection…') }}</small>
+              <small v-else-if="!info.total">{{ t('Мэдрэгч бүртгээгүй','No sensors linked') }}</small>
+              <small v-else>
+                <span v-if="virtualMode" :class="{'flow-connected':info.online}">{{ info.online?info.activeCode:t('Холбоогүй','Offline') }}</span>
+                <span v-else :class="{'flow-connected':info.online}">{{ info.online }}/{{ info.total }} {{ t('холбоотой','online') }}</span> · XYZ {{ info.waves }}
+                <span class="flow-stamp" v-if="info.last" :title="info.last">{{ t('Сүүлд','Last') }} · {{ info.last.split(' ').at(-1) }}</span>
+              </small>
+            </template>
+            <template v-else-if="quick(step.id)">
+              <small class="flow-clip" :title="recent.code+' · '+recent.channels">{{ recent.code }} · {{ recent.channels }}</small>
+              <small class="flow-clip" :title="recent.stamp">{{ recent.synthetic?t('Жишээ','Sample'):t('Дууссан','Done') }} · {{ recent.stamp.split(' ').at(-1) }}</small>
+            </template>
+            <small v-else>{{ t(...(focus==='training' && trainingNotes[step.id] || step.detail)) }}</small>
+            <button v-if="quick(step.id)" type="button" class="flow-quick-action"
+              :aria-haspopup="step.id==='iot'?'dialog':undefined" :disabled="running"
+              @click="step.id==='iot'?pick():reopen()">
+              {{ step.id==='iot'?t('Өгөгдөл сонгох','Select data'):t('Үр дүн харах','View result') }}
+              <ArrowUpRight :size="14" aria-hidden="true"/>
+            </button>
             <small v-if="outgoing(step.id).length" class="flow-compact-relation">
               <span v-for="edge in outgoing(step.id)" :key="edge.to">→ {{ titleFor(edge.to) }}</span>
             </small>
           </span>
-        </a>
+        </div>
       </RouterLink>
     </nav>
     </template>

@@ -8,6 +8,10 @@ import {calibrationApplies} from './preview/calibration.js';
 import {captureForm} from './iot-import.js';
 
 export const endpoint=()=>new URL(modulePath('api/iot/v1/uplinks'),location.origin).href;
+export const flagText=k=>({
+  late:t('Хоцорсон','Late'),clock:t('Цаг зөрсөн','Clock skew'),gap:t('Тасалдал','Gap'),unverified:t('Баталгаажаагүй','Unverified'),
+  clipped:t('Хязгаарт хүрсэн','Clipped'),constant:t('Тогтмол утга','Constant'),out_of_order:t('Дараалал зөрсөн','Out of order'),sequence_gap:t('Дугаар тасарсан','Sequence gap')
+})[k]||k;
 const errors={
   POINT_MISMATCH:['Төхөөрөмж ба хэмжилтийн цэг таарахгүй байна. Бүртгэлээ шалгана уу.','The measurement point does not match the equipment. Check the registration.'],
   FILE_TRUNCATED:['Файлын хэмжээ багассан тул дамжуулалт зогслоо. Файлаа шалгаад дахин сонгоно уу.','File truncated. Check the file and select it again.'],
@@ -53,7 +57,7 @@ async function ensurePoint(d) {
       auditEntry('iot.point.link',point.id)]);
   });
 }
-async function importWave(d,p) {
+async function importWave(d,p,preview) {
   requireWorkspaceRole('operator');
   if(!p.wave||d.id!==p.device)throw new Error('DEVICE_MISMATCH');
   await ensurePoint(d);
@@ -74,7 +78,7 @@ async function importWave(d,p) {
     if(!certificate && !recovered)return record.id;
     result=await refreshIotEvidence(record.id,record.inputRevisionId,p,certificate);
   }else{
-    const raw=await iot('source',{id:d.id,packetId:p.id});
+    const raw=preview??await iot('source',{id:d.id,packetId:p.id});
     const body=await captureForm(d,p,raw);
     if(certificate){
       const manifest=JSON.parse(body.get('manifest'));
@@ -86,10 +90,10 @@ async function importWave(d,p) {
   return result.recordId;
 }
 const opening=new Map();
-export function openWave(d,p){
+export function openWave(d,p,preview){
   const name='wave:'+workspaceActor().actorId+':'+p.id;
   if(!opening.has(name)){
-    const run=()=>importWave(d,p);
+    const run=()=>importWave(d,p,preview);
     const promise=globalThis.navigator?.locks?navigator.locks.request(name,run):run();
     opening.set(name,promise.finally(()=>opening.delete(name)));
   }

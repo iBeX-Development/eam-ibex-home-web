@@ -3,7 +3,9 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, ArrowRight, Download, FileCheck, FileChartColumn } from '@lucide/vue';
 import { api, downloadFile, formatTime, may, metricLabel, profileLabel, prefs, pretty, t, waitJob } from '../client.js';
-import { applicableEvidence, assessmentStates, isConformance } from '../preview/standard-assessment.js';
+import ReportStandardForm from '../components/ReportStandardForm.vue';
+import StandardResults from '../components/StandardResults.vue';
+import { assessmentStates, isConformance } from '../preview/standard-assessment.js';
 import { sameIds } from '../preview/report-ai.js';
 import StatusPill from '../components/StatusPill.vue';
 import AiReportAssistant from '../components/AiReportAssistant.vue';
@@ -50,29 +52,28 @@ watch(approvalIds, () => {
     discardedAi.value = true;
   }
 }, { flush: 'sync', deep: true });
-function pickStandard() {
-  standard.value.evidenceIds = [];
-  const reference = references.value.find(item => item.id === standard.value.referenceId);
-  if (!reference) return;
-  standard.value.source = [reference.code, reference.edition, reference.title].join(' · ').slice(0,180);
-  standard.value.clause = reference.clause.slice(0,100);
-  standard.value.scope = [reference.equipment, reference.regime, reference.metric, reference.unit, reference.band].filter(Boolean).join(' · ').slice(0,400);
-}
 onMounted(async () => { try { references.value = (await api('/standards?status=active')).items; } catch (issue) { error.value = issue.message; } });
 const snapshot = computed(() => current.value?.snapshot);
-const defaultStandard = () => ({source:'', clause:'', scope:'', comparison:'', outcome:'not_assessed', evidenceIds:[]});
-const eligible = computed(() => {
-  const reference = references.value.find(item => item.id === standard.value?.referenceId);
-  const reviewedIds = new Set((compose.value ? chosenApprovals.value : snapshot.value?.decisions ?? [])
-    .flatMap(decision => decision.evidenceIds ?? []));
-  const evidence = snapshot.value?.analyses.flatMap(run => run.evidence.flatMap(row => {
-    const channel = run.channels.find(item => item.id === row.channelId);
-    return channel && reviewedIds.has(row.id) ? [{ run, row, channel }] : [];
-  })) ?? [];
-  return applicableEvidence(reference, evidence);
+const preview = ref(null);
+const previewError = ref('');
+let previewSequence = 0;
+const assessmentReady = computed(() => !standard.value?.automatic || !!preview.value?.complete);
+async function refreshPreview() {
+  const seq = ++previewSequence;
+  preview.value = null;
+  previewError.value = '';
+  if (!compose.value || !standard.value?.automatic || !approvalsComplete.value) return;
+  const params = new URLSearchParams({analyses:reportAnalysisIds.value.join(','),decisions:approvalIds.value.join(',')});
+  try {
+    const result = await api('/reports/standard-preview?' + params);
+    if (seq===previewSequence) preview.value = result;
+  } catch (issue) { if (seq===previewSequence) previewError.value = issue.message; }
+}
+watch([compose,()=>standard.value?.automatic,()=>reportAnalysisIds.value.join(','),()=>approvalIds.value.join(','),approvalsComplete],refreshPreview);
+const legacyAssessment = computed(() => {
+  const item=snapshot.value?.standardAssessment;
+  return item && (!item.outcome || (current.value?.status==='DRAFT' && isConformance(item.outcome) && !item.automatic));
 });
-const applicabilityComplete = computed(() => snapshot.value?.analyses.every(run => run.channels.every(channel => eligible.value.some(entry => entry.run.id === run.id && entry.channel.id === channel.id))));
-const legacyAssessment = computed(() => snapshot.value?.standardAssessment && !snapshot.value.standardAssessment.outcome);
 
 const evidence = computed(() => snapshot.value?.analyses.flatMap(run =>
   run.evidence.filter(x => x.kind !== 'harmonic').map(x => ({...x, label: x.label,
@@ -171,7 +172,9 @@ async function prepare(incoming = !id ? window.history.state?.ibexAiConclusion :
   const previousAi = snapshot.value?.ai;
   const savedAiText = previousAi?.draftText && conclusion.value.endsWith(previousAi.draftText);
   if (savedAiText) conclusion.value = conclusion.value.slice(0, -previousAi.draftText.length).trimEnd();
-  standard.value = snapshot.value?.standardAssessment ? { ...defaultStandard(), ...snapshot.value.standardAssessment } : null;
+  const previous = snapshot.value?.standardAssessment;
+  standard.value = !previous ? null : isConformance(previous.outcome) ? { automatic:true } :
+    { ...previous, outcome:previous.outcome ?? 'not_assessed', automatic:false };
   approvalIds.value = [];
   approvalOptions.value = [];
   approvalSearch.value = '';
@@ -186,7 +189,7 @@ async function prepare(incoming = !id ? window.history.state?.ibexAiConclusion :
         approvalIds.value.push(option.id);
         for (const related of option.analysisIds) covered.add(related);
       }
-      if (standard.value) standard.value.evidenceIds = (standard.value.evidenceIds ?? [])
+      if (standard.value && !standard.value.automatic) standard.value.evidenceIds = (standard.value.evidenceIds ?? [])
         .filter(id => chosenApprovals.value.some(item => item.evidenceIds.includes(id)));
       if (savedAiText) {
         if (previousAi.receipt) attachAi(previousAi);
@@ -200,13 +203,13 @@ async function prepare(incoming = !id ? window.history.state?.ibexAiConclusion :
   } catch (issue) { error.value = issue.message; } finally { pending.value = false; }
 }
 async function saveVersion() {
-  if (!approvalsComplete.value || !conclusionReady.value) return;
+  if (!assessmentReady.value || !approvalsComplete.value || !conclusionReady.value) return;
   pending.value = true;
   error.value = '';
   try {
     const next = await api('/reports', { method: 'POST', body: {
       title: title.value.trim(), conclusion: conclusion.value.trim(), analysisIds: reportAnalysisIds.value,
-      decisionIds: approvalIds.value, previousVersionId: current.value?.versionId, standardAssessment: standard.value, ai: aiDraft.value,
+      decisionIds: approvalIds.value, previousVersionId: current.value?.versionId, standardAssessment: standard.value?.automatic ? preview.value : standard.value, ai: aiDraft.value,
     } });
     closeCompose();
     await router.push({ path: '/reports/' + next.id, query: { versionId: next.versionId } });
@@ -266,8 +269,9 @@ async function downloadPrepared() {
         </div>
         <p v-if="discardedAi" class="flash warn">{{ t('Хамруулах шийдвэр өөрчлөгдсөн тул AI шинжилгээг дахин ажиллуулна уу.', 'Run AI interpretation again for the updated approvals.') }}</p>
         <p v-if="aiDraft && !conclusionReady" class="flash warn">{{ t('Дүгнэлтийн нийт урт 5,000 тэмдэгтээс хэтэрсэн байна.', 'The combined conclusion exceeds 5,000 characters.') }}</p>
+        <ReportStandardForm v-model="standard" :references="references" :preview="preview" :message="previewError" :ready="approvalsComplete" @refresh="refreshPreview"/>
         <div class="row">
-          <button class="btn primary" :disabled="pending || !approvalsComplete || !conclusionReady">{{ t('Ноорог хадгалах', 'Save draft') }}</button>
+          <button class="btn primary" :disabled="pending || !assessmentReady || !approvalsComplete || !conclusionReady">{{ t('Ноорог хадгалах', 'Save draft') }}</button>
           <button type="button" class="btn" @click="closeCompose">{{ t('Болих', 'Cancel') }}</button>
         </div>
       </form>
@@ -318,32 +322,8 @@ async function downloadPrepared() {
           </div>
           <p v-if="discardedAi" class="flash warn">{{ t('Хамруулах шийдвэр өөрчлөгдсөн тул AI шинжилгээг дахин ажиллуулна уу.', 'Run AI interpretation again for the updated approvals.') }}</p>
           <p v-if="aiDraft && !conclusionReady" class="flash warn">{{ t('Дүгнэлтийн нийт урт 5,000 тэмдэгтээс хэтэрсэн байна.', 'The combined conclusion exceeds 5,000 characters.') }}</p>
-          <label class="check-label"><input type="checkbox" :checked="!!standard" @change="standard = $event.target.checked ? defaultStandard() : null">{{ t('Стандартын үнэлгээ бүртгэх', 'Record a standards assessment') }}</label>
-          <div v-if="standard" class="fields">
-            <label class="field"><span>{{ t('Сангийн хувилбар', 'Library revision') }}</span>
-              <select v-model="standard.referenceId" @change="pickStandard"><option :value="undefined">—</option>
-                <option v-if="standard.reference && !references.some(entry=>entry.id===standard.referenceId)" :value="standard.reference.id">{{ standard.reference.code }} · v{{ standard.reference.version }}</option>
-                <option v-for="entry in references" :key="entry.id" :value="entry.id">{{ entry.code }} · {{ entry.edition }} · {{ entry.clause }} · v{{ entry.version }}</option>
-              </select>
-            </label>
-            <label class="field"><span>{{ t('Үнэлгээний төлөв','Assessment outcome') }}</span>
-              <select v-model="standard.outcome">
-                <option v-for="(label,key) in assessmentStates" :key="key" :value="key" :disabled="isConformance(key) && !applicabilityComplete">{{ t(...label) }}</option>
-              </select>
-            </label>
-            <p v-if="standard.referenceId && !applicabilityComplete" class="flash warn">{{ t('Суваг бүрд хүчинтэй калибровк ба тухайн заалтад тохирох, хянасан RMS зурвасын нотолгоо шаардлагатай.', 'Each channel needs a valid calibration and reviewed RMS band matching this reference.') }}</p>
-            <fieldset v-if="isConformance(standard.outcome)" class="stack compact">
-              <legend>{{ t('Хянасан RMS нотолгоо','Reviewed RMS evidence') }}</legend>
-              <label v-for="{row,channel} in eligible" :key="row.id" class="check-label">
-                <input v-model="standard.evidenceIds" type="checkbox" :value="row.id">{{ channel.sessionName }} · {{ metricLabel(row) }} · {{ pretty(row.value,6) }} {{ row.unit }}
-              </label>
-            </fieldset>
-            <label class="field"><span>{{ t('Баримт бичиг ба хэвлэл', 'Document and edition') }}</span><input v-model.trim="standard.source" required maxlength="180"></label>
-            <label class="field"><span>{{ t('Заалт / хүснэгт', 'Clause / table') }}</span><input v-model.trim="standard.clause" required maxlength="100"></label>
-            <label class="field"><span>{{ t('Төхөөрөмж, цэг ба ажиллах горим', 'Equipment, point and operating condition') }}</span><textarea v-model.trim="standard.scope" required maxlength="400"/></label>
-            <label class="field"><span>{{ t('Хэмжсэн утга, нэгж, босго ба дүгнэлт', 'Measured value, unit, threshold and finding') }}</span><textarea v-model.trim="standard.comparison" required maxlength="900"/></label>
-          </div>
-          <div class="row"><button class="btn primary" :disabled="pending || !approvalsComplete || !title.trim() || !conclusionReady">{{ t('Шинэ хувилбар хадгалах','Save version') }}</button><button type="button" class="btn" @click="closeCompose">{{ t('Буцах', 'Back') }}</button></div>
+          <ReportStandardForm v-model="standard" :references="references" :preview="preview" :message="previewError" :ready="approvalsComplete" @refresh="refreshPreview"/>
+          <div class="row"><button class="btn primary" :disabled="pending || !assessmentReady || !approvalsComplete || !title.trim() || !conclusionReady">{{ t('Шинэ хувилбар хадгалах','Save version') }}</button><button type="button" class="btn" @click="closeCompose">{{ t('Буцах', 'Back') }}</button></div>
         </form>
         <template v-else>
           <div v-if="current.approvedAt" class="muted">{{ t('Баталсан', 'Approved') }} {{ current.approvedBy }} · {{ formatTime(current.approvedAt) }}</div>
@@ -378,15 +358,16 @@ async function downloadPrepared() {
             <div class="row spread"><strong>{{ item.author }}</strong><StatusPill :state="item.decision"/></div>
             <p>{{ item.reason }}</p>
           </div>
-          <div class="row"><span class="strong">{{ t('Стандартын мөрдөлт', 'Standards assessment') }}</span><span class="pill amber">{{ t(...assessmentStates[snapshot.standardAssessment?.outcome ?? 'not_assessed']) }}</span></div>
+          <div class="row"><span class="strong">{{ t('Стандартын мөрдөлт', 'Standards assessment') }}</span><span class="pill amber">{{ snapshot.standardAssessment ? t(...assessmentStates[snapshot.standardAssessment.outcome ?? 'not_assessed']) : t('Ерөнхий тайлан · Стандартын үнэлгээгүй','General report · No standards assessment') }}</span></div>
           <p v-if="legacyAssessment" class="flash warn">{{ t('Өмнөх стандартын үнэлгээг шинэ хувилбарт дахин шалгана уу.', 'Revalidate the previous standard assessment in a new revision.') }}</p>
-          <div v-if="snapshot.standardAssessment" class="series-row stack compact">
+          <StandardResults v-if="snapshot.standardAssessment?.automatic" :result="snapshot.standardAssessment"/>
+          <div v-else-if="snapshot.standardAssessment" class="series-row stack compact">
             <strong>{{ snapshot.standardAssessment.source }} · {{ snapshot.standardAssessment.clause }}</strong>
             <small v-if="snapshot.standardAssessment.reference">{{ snapshot.standardAssessment.reference.code }} · {{ snapshot.standardAssessment.reference.edition }} · v{{ snapshot.standardAssessment.reference.version }}
               <a v-if="snapshot.standardAssessment.reference.url" :href="snapshot.standardAssessment.reference.url" class="link" target="_blank" rel="noopener noreferrer">{{ t('Эхийн холбоос','Source link') }}</a>
             </small>
             <p>{{ snapshot.standardAssessment.scope }}</p><p>{{ snapshot.standardAssessment.comparison }}</p>
-            <small v-if="isConformance(snapshot.standardAssessment.outcome)">{{ t('RMS дээд хязгаар','RMS upper limit') }} · {{ snapshot.standardAssessment.reference.applicability.limit }} {{ snapshot.standardAssessment.reference.applicability.unit }} · {{ snapshot.standardAssessment.evidenceIds.length }} {{ t('сонгосон нотолгоо','selected evidence') }}</small>
+            <small v-if="isConformance(snapshot.standardAssessment.outcome) && snapshot.standardAssessment.reference?.applicability">{{ t('RMS дээд хязгаар','RMS upper limit') }} · {{ snapshot.standardAssessment.reference.applicability.limit }} {{ snapshot.standardAssessment.reference.applicability.unit }} · {{ snapshot.standardAssessment.evidenceIds.length }} {{ t('сонгосон нотолгоо','selected evidence') }}</small>
             <small>{{ snapshot.standardAssessment.recordedBy }} · {{ formatTime(snapshot.standardAssessment.recordedAt) }}</small>
           </div>
           <div class="row spread">

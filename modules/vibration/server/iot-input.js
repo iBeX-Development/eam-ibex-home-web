@@ -12,7 +12,7 @@ export async function bindPoint(db,workspace,body) {
   check(!seeds.has(pointId),'POINT_MISMATCH');
   const named=o=>({id:o.id,code:text(o.code,40),name:text(o.name,120)});
   const equipment=catalog.find(e=>e.id===equipmentId) || {...named(a),
-    manufacturer:text(a.manufacturer,100),model:text(a.model,100),
+    manufacturer:a.manufacturer===''?'':text(a.manufacturer,100),model:a.model===''?'':text(a.model,100),
     category:text(a.category,100),categoryCode:text(a.categoryCode,100)};
   const point={...named(p),equipmentId,axis:text(p.axis,40),shaftName:text(p.shaftName,100),
     shaftId:text(p.shaftId,280),sensorLabel:p.sensorLabel?text(p.sensorLabel,120):''};
@@ -93,10 +93,22 @@ export function packetView(p){
 export async function inputs(db,workspace,body){
   const args=[workspace],where=['d.workspace_id=?'];
   if(body.device){where.push('p.device=?');args.push(identifier(body.device));}
+  // Narrow the existing workspace query before counting or paginating.
+  if(body.devices!==undefined){
+    check(Array.isArray(body.devices)&&body.devices.length>0&&body.devices.length<=60,'DEVICE_MISMATCH');
+    where.push('p.device IN ('+body.devices.map(()=>'?').join(',')+')');
+    args.push(...body.devices.map(id=>identifier(id)));
+  }
+  if(body.since!==undefined){
+    const ms=Date.parse(text(body.since,40));
+    check(Number.isFinite(ms),'CLOCK_INVALID');
+    where.push('p.captured>=?');args.push(new Date(ms).toISOString());
+  }
   if(body.kind){check(['trend','waveform'].includes(body.kind),'TYPE_INVALID');where.push('p.kind=?');args.push(body.kind);}
   const from=' FROM vibration_iot_packets p INNER JOIN vibration_iot_devices d ON p.device=d.id WHERE ';
   const base=from+where.join(' AND ');
   const counts=await first(db.prepare(`SELECT count(*) AS total,count(CASE WHEN p.kind='waveform' THEN 1 END) AS waves`+base).bind(...args));
+  if(body.countOnly===true)return {total:Number(counts.total),waves:Number(counts.waves)};
   let filter='';
   if(body.before){
     const t=text(body.before.received,40);

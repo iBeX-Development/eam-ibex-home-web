@@ -10,11 +10,13 @@ import TimeFrequencyPlot from '../components/TimeFrequencyPlot.vue';
 import WrappedSelect from '../components/WrappedSelect.vue';
 import { bearingFamilies, bearingHarmonicLimits, bearingMarkers, shaftMarkers } from '../preview/chart-harmonics.js';
 import { axisFields, axisRangeIssue, chartValue, readAxisFields } from '../preview/chart-ranges.js';
+import ReferenceSpeeds from '../components/ReferenceSpeeds.vue';
 import { bearingAt, validRpm } from '../preview/bearings.js';
+import { useBearingOverlay } from '../preview/bearing-overlay.js';
 import { DEFAULT_BANDS } from '../preview/dsp.js';
 import { dspProfileIssues, isMatlab, matlabIssue, requiresMeasuredRpm, recommendedProfile, isV47Profile } from '../preview/dsp-profiles.js';
 import { advancedMethods, supportedMethods } from '../preview/advanced-dsp.js';
-import { applicableEvidence } from '../preview/standard-assessment.js';
+import { applicableEvidence, assessmentPlan, issueLabels } from '../preview/standard-assessment.js';
 import StatusPill from '../components/StatusPill.vue';
 import BearingModelPicker from '../components/BearingModelPicker.vue';
 import V47Icon from '../components/V47Icon.vue';
@@ -110,6 +112,26 @@ const seriesOptions = computed(() => selected.value.map(item => {
     channel?.name, channel?.axis].filter(Boolean))].join(' · ') };
 }));
 const bearingRelease = ref(null);
+const referenceChannel = computed(() => current.value?.channels.find(channel => channel.id === pickedBearingChannel.value));
+const {
+  choice: catalogueChoice, preview: cataloguePreview, reference: displayReference, changed: referenceChanged,
+  overlayFor, begin: beginCatalogue, apply: applyCatalogue, cancel: cancelCatalogue, reset: resetCatalogue,
+} = useBearingOverlay(referenceChannel, bearingRelease);
+const catalogueButton = ref(null);
+const cataloguePanel = ref(null);
+async function openCatalogue() {
+  beginCatalogue();
+  if (!bearings.value.length) void loadBearings();
+  await nextTick();
+  cataloguePanel.value?.focus({ preventScroll: true });
+  cataloguePanel.value?.scrollIntoView?.({ block: 'nearest' });
+}
+async function finishCatalogue(apply) {
+  if (apply) applyCatalogue();
+  else cancelCatalogue();
+  await nextTick();
+  catalogueButton.value?.focus({ preventScroll: true });
+}
 const catalogueLoading = ref(true);
 const catalogueError = ref('');
 const bearingLoading = ref(false);
@@ -147,7 +169,7 @@ async function loadBearingDetail(entryId) {
   } catch (error) { if (active()) bearingError.value = error.message; }
   finally { if (active()) bearingLoading.value = false; }
 }
-watch(() => !id ? bearingItem.value?.bearingChoice : '', loadBearingDetail);
+watch(() => id ? catalogueChoice.value?.model : bearingItem.value?.bearingChoice, loadBearingDetail);
 const bearingChannelName = computed(() => bearingItem.value?.record.channels.find(row => row.id === bearingItem.value.channelId)?.name);
 const attachedBearing = computed(() => bearings.value.find(row => row.id === bearingItem.value?.bearingId));
 const unappliedBearing = computed(() => selected.value.some(row => row.bearingChoice && row.bearingChoice !== row.bearingId));
@@ -181,6 +203,7 @@ const settingsButton = ref(null);
 const settingsClose = ref(null);
 const pickerButton = ref(null);
 async function showSettings(open) {
+  if (!open) cancelCatalogue();
   settingsOpen.value = open;
   await nextTick();
   (open ? settingsClose.value : settingsButton.value)?.focus({ preventScroll: true });
@@ -304,7 +327,8 @@ const pickedPeakChannel = computed({
   set: id => { peakChannel.value = id; focusedPoint.value = null; },
 });
 const comparisonOpen = ref(false);
-const referenceMatches = computed(() => plotted.value.find(row => row.series.channelId === activePeakChannel.value)?.comparison?.matches ?? []);
+const referenceMatches = ref([]);
+const comparisonError = ref(false);
 const matchLabels = {
   outside: ['Хүрээнээс гадуур', 'Outside range'], partial: ['Хэсэгчлэн хамарсан', 'Partial coverage'],
   partial_match: ['Хэсэгчлэн таарсан', 'Partial match'], ambiguous: ['Давхцсан лавлах', 'Ambiguous reference'],
@@ -321,18 +345,26 @@ const shaftGroups = computed(() => [...new Map(visibleVectors.value.flatMap(({ s
     .filter(Boolean).join(' / ') }]];
 })).values()]);
 const exampleAvailable = computed(() => fftView.value && selected.value.some(item =>
-  !plotChannels.value.get(item.channelId)?.bearing && !item.bearingId));
+  !overlayFor(item.channelId) && !plotChannels.value.get(item.channelId)?.bearing && !item.bearingId));
 
 async function loadStandards() {
-  if (['loading', 'loaded'].includes(standardLoad.value)) return;
+  if (standardLoad.value==='loading') return;
+  standards.value=[];
   standardLoad.value = 'loading';
   try { standards.value = (await api('/standards?status=active')).items; standardLoad.value = 'loaded'; }
   catch { standardLoad.value = 'error'; }
 }
+const standardGaps = computed(() => {
+  const channel=plotChannels.value.get(bearingItem.value?.channelId);
+  if (!channel) return [];
+  const evidence=runEvidence.value;
+  return assessmentPlan([{channels:[channel],evidence}],standards.value,evidence.map(r=>r.id)).lines.filter(l=>l.issue);
+});
 const standardRows = computed(() => {
   const entry = runEvidence.value.filter(row => row.kind === 'band' && row.channelId === bearingItem.value?.channelId)
     .map(row => ({ row, channel: plotChannels.value.get(row.channelId) })).filter(entry => entry.channel);
-  return standards.value.flatMap(reference => applicableEvidence(reference, entry).map(({ row }) => ({ row, reference })));
+  const excluded = new Set(standardGaps.value.map(gap=>gap.ref?.id));
+  return standards.value.filter(r=>!excluded.has(r.id)).flatMap(reference => applicableEvidence(reference, entry).map(({ row }) => ({ row, reference })));
 });
 
 const references = computed(() => {
@@ -359,9 +391,10 @@ const references = computed(() => {
     if (showHarmonics.value && group) add(shaftMarkers(channel.rpm, bounds, orders.value,
       Number.isFinite(rpmTolerance.value) && rpmTolerance.value >= 0 ? rpmTolerance.value : null), 'shaft', group,
       [channel.equipmentCode, channel.shaftName, rpmOrigin(channel.rpmSource)].filter(Boolean).join(' · '), channel.rpm);
-    if (showBearings.value && channel.bearing?.markers) add(bearingMarkers(channel.bearing.markers, bounds, bearingLimit.value, families.value),
-      'bearing', group, [channel.sessionName, channel.bearing.name, channel.bearing.source].filter(Boolean).join(' · '), channel.bearing.rpm);
-    if (showBearings.value && !channel.bearing && channel.id === bearingItem.value?.channelId && manualSource.value.trim()) {
+    const bearing = overlayFor(channel.id) ?? channel.bearing;
+    if (showBearings.value && bearing?.markers) add(bearingMarkers(bearing.markers, bounds, bearingLimit.value, families.value),
+      'bearing', group, [channel.sessionName, bearing.name, bearing.source].filter(Boolean).join(' · '), bearing.rpm);
+    if (showBearings.value && !bearing && channel.id === bearingItem.value?.channelId && manualSource.value.trim()) {
       const manual = bearingFamilies.flatMap(name => {
         const { hz, tolerance } = manualReference[name];
         if (!Number.isFinite(hz) || hz <= 0 || (tolerance !== '' && !(Number.isFinite(tolerance) && tolerance >= 0))) return [];
@@ -370,7 +403,7 @@ const references = computed(() => {
       add(bearingMarkers(manual, bounds, bearingLimit.value, families.value), 'bearing', group,
         t('Гар лавлах', 'Manual reference') + ' · ' + manualSource.value.trim(), channel.rpm);
     }
-    if (fftView.value && showExample.value && !channel.bearing) {
+    if (fftView.value && showExample.value && !bearing) {
       const source = t('Жишээ · CWRU', 'Example · CWRU');
       if (showHarmonics.value) add(shaftMarkers(exampleRpm.value, bounds, orders.value), 'example', '', source, exampleRpm.value);
       if (showBearings.value) add(bearingMarkers(exampleValues.value.filter(row => row.name !== '1×'), bounds, bearingLimit.value, families.value),
@@ -641,6 +674,7 @@ async function expand() {
 }
 function onEscape(event) {
   if (event.key !== 'Escape') return;
+  if (catalogueChoice.value) { event.preventDefault(); void finishCatalogue(false); return; }
   if (fullscreen.value && !document.fullscreenElement) { event.preventDefault(); closeOverlay(); }
   else if (selecting.value) {
     selecting.value = false;
@@ -678,36 +712,62 @@ async function drawSeries() {
         query.set('viewLow', bounds[0]);
         query.set('viewHigh', bounds[1]);
       }
-      if (comparisonOpen.value && isV47Profile(current.value.profileId) && series.channelId === activePeakChannel.value
-        && ['fft', 'spectrum'].includes(series.method)) {
-        query.set('reference', '1');
-        query.set('shaft', showHarmonics.value ? '1' : '0');
-        query.set('shaftOrders', String(orders.value));
-        query.set('bearing', showBearings.value ? '1' : '0');
-        query.set('bearingOrders', String(bearingLimit.value));
-        for (const name of families.value) query.append('family', name);
-        if (rpmTolerance.value !== '') query.set('rpmTolerance', String(rpmTolerance.value));
-        if (frequencyTolerance.value !== '') query.set('hzTolerance', String(frequencyTolerance.value));
-        if (series.channelId === bearingItem.value?.channelId && manualSource.value.trim()) {
-          query.set('manualSource', manualSource.value.trim());
-          for (const family of bearingFamilies) {
-            const { hz, tolerance } = manualReference[family];
-            if (hz !== '') query.set(family, String(hz));
-            if (tolerance !== '') query.set(family + 'Tolerance', String(tolerance));
-          }
-        }
-      }
-      const { points, peaks, maximum, viewMaximum, matrix, comparison } = await api('/analyses/' + current.value.id + '/series?' + query);
-      return { series, points, peaks, maximum, viewMaximum, matrix, comparison };
+      const { points, peaks, maximum, viewMaximum, matrix } = await api('/analyses/' + current.value.id + '/series?' + query);
+      return { series, points, peaks, maximum, viewMaximum, matrix };
     }));
     if (epoch === plotEpoch && !closed) plotted.value = results;
   } catch (issue) { if (epoch === plotEpoch) error.value = issue.message; }
 }
 watch(visibleMethod, () => { focusedPoint.value = null; hoveredPoint.value = null; inspectedPoint.value = null; loadAxis(); void drawSeries(); });
 watch(() => axisRange.value.x, () => void drawSeries());
-watch([comparisonOpen, activePeakChannel, pickedBearingChannel, showHarmonics, showBearings, orders, bearingLimit, families,
-  rpmTolerance, frequencyTolerance, manualSource, manualReference], () => {
-  if (comparisonOpen.value) void drawSeries();
+// Marker changes never replace the plotted series or restart the DSP job.
+const comparisonPath = computed(() => {
+  const run = current.value;
+  if (!comparisonOpen.value || run?.status !== 'SUCCEEDED' || !isV47Profile(run.profileId)
+    || !['fft', 'spectrum'].includes(visibleMethod.value)) return '';
+  const series = run.series.find(item => item.method === visibleMethod.value && item.channelId === activePeakChannel.value);
+  if (!series) return '';
+  const query = new URLSearchParams({ seriesId: series.id });
+  const bounds = axisRange.value.x;
+  if (bounds) {
+    query.set('viewLow', bounds[0]);
+    query.set('viewHigh', bounds[1]);
+  }
+  const reference = overlayFor(series.channelId);
+  if (reference) {
+    query.set('referenceId', reference.id);
+    query.set('referenceRpm', String(reference.rpm));
+    query.set('referenceRing', reference.ring);
+  }
+  query.set('shaft', showHarmonics.value ? '1' : '0');
+  query.set('shaftOrders', String(orders.value));
+  query.set('bearing', showBearings.value ? '1' : '0');
+  query.set('bearingOrders', String(bearingLimit.value));
+  for (const name of families.value) query.append('family', name);
+  if (rpmTolerance.value !== '') query.set('rpmTolerance', String(rpmTolerance.value));
+  if (frequencyTolerance.value !== '') query.set('hzTolerance', String(frequencyTolerance.value));
+  if (series.channelId === bearingItem.value?.channelId && manualSource.value.trim()) {
+    query.set('manualSource', manualSource.value.trim());
+    for (const family of bearingFamilies) {
+      const { hz, tolerance } = manualReference[family];
+      if (hz !== '') query.set(family, String(hz));
+      if (tolerance !== '') query.set(family + 'Tolerance', String(tolerance));
+    }
+  }
+  return '/analyses/' + run.id + '/comparison?' + query;
+});
+watch(comparisonPath, async (path, _previous, cleanup) => {
+  let active = true;
+  cleanup(() => { active = false; });
+  referenceMatches.value = [];
+  comparisonError.value = false;
+  if (!path) return;
+  try {
+    const comparison = await api(path);
+    if (active) referenceMatches.value = comparison?.matches ?? [];
+  } catch {
+    if (active) comparisonError.value = true;
+  }
 });
 async function loadExisting() {
   if (closed) return;
@@ -1073,7 +1133,8 @@ onUnmounted(() => {
           </details>
           <details v-if="isV47Profile(current?.profileId)" @toggle="comparisonOpen = $event.target.open">
             <summary>{{ t('Оргил ба лавлахыг тулгах', 'Compare peaks with references') }}</summary>
-            <p v-if="!referenceMatches.length" class="muted">{{ t('Тулгалтад ашиглах гармоник эсвэл холхивчны лавлахыг идэвхжүүлнэ үү.', 'Enable harmonics or bearing references for comparison.') }}</p>
+            <p v-if="comparisonError" role="alert">{{ t('Лавлах давтамжийг тулгаж чадсангүй. Дахин сонгоно уу.', 'Could not compare references. Try selecting again.') }}</p>
+            <p v-else-if="!referenceMatches.length" class="muted">{{ t('Тулгалтад ашиглах гармоник эсвэл холхивчны лавлахыг идэвхжүүлнэ үү.', 'Enable harmonics or bearing references for comparison.') }}</p>
             <div v-else class="table-scroll">
               <table>
                 <thead><tr><th>{{ t('Лавлах', 'Reference') }}</th><th>{{ t('Оргил', 'Peak') }}</th><th>{{ t('Хүлцэл', 'Tolerance') }}</th><th>{{ t('Төлөв', 'Status') }}</th></tr></thead>
@@ -1144,22 +1205,61 @@ onUnmounted(() => {
               <label class="field"><span>{{ t('Лавлах цуваа', 'Reference series') }}</span>
                 <WrappedSelect v-model="pickedBearingChannel" :options="seriesOptions"/>
               </label>
-              <template v-for="channel in current.channels.filter(channel => channel.id === bearingItem?.channelId)" :key="channel.id">
-                <small>{{ t('Хэмжсэн', 'Measured') }} {{ pretty(channel.measuredRpm, 2) }} · {{ t('Ашигласан', 'Used') }} {{ pretty(channel.rpm, 2) }} RPM · {{ rpmOrigin(channel.rpmSource) }}</small>
-                <div v-if="channel.bearing" class="v47-reference-details">
-                  <strong role="status">{{ t('Холбогдсон', 'Linked') }} · {{ channel.name }} · {{ channel.bearing.name }}</strong>
-                  <small>{{ ringName(channel.bearing.ring) }} · {{ pretty(channel.bearing.rpm, 2) }} RPM</small>
-                  <small v-if="channel.bearing.issue">{{ referenceIssue(channel.bearing.issue) }}</small>
+              <template v-if="referenceChannel">
+                <small>{{ t('Хэмжсэн', 'Measured') }} {{ pretty(referenceChannel.measuredRpm, 2) }} · {{ t('Ашигласан', 'Used') }} {{ pretty(referenceChannel.rpm, 2) }} RPM · {{ rpmOrigin(referenceChannel.rpmSource) }}</small>
+                <div v-if="catalogueChoice" ref="cataloguePanel" role="group" tabindex="-1"
+                  :aria-label="t('Графикийн лавлах', 'Chart reference')" class="v47-reference-picker stack compact">
+                  <BearingModelPicker v-model="catalogueChoice.model" class="v47-compact" :items="bearings" :loading="catalogueLoading" />
+                  <small v-if="catalogueError" role="alert">{{ catalogueError }}
+                    <button class="btn small" type="button" :disabled="catalogueLoading" @click="loadBearings">{{ t('Дахин унших', 'Retry') }}</button>
+                  </small>
+                  <div class="v47-reference-fields">
+                    <label class="field"><span>{{ t('Эргэх цагираг', 'Rotating ring') }}</span>
+                      <select v-model="catalogueChoice.ring">
+                        <option value="inner">{{ ringName('inner') }}</option>
+                        <option value="outer">{{ ringName('outer') }}</option>
+                      </select>
+                    </label>
+                    <label class="field"><span>{{ t('Лавлах RPM', 'Reference RPM') }}</span>
+                      <input v-model.number="catalogueChoice.rpm" type="number" min="0.000001" step="any">
+                    </label>
+                  </div>
+                  <small v-if="bearingLoading || catalogueLoading" role="status">{{ t('Лавлах уншиж байна…', 'Loading reference…') }}</small>
+                  <small v-else-if="bearingError" role="alert">{{ bearingError }}
+                    <button class="btn small" type="button" @click="loadBearingDetail(catalogueChoice.model)">{{ t('Дахин унших', 'Retry') }}</button>
+                  </small>
+                  <template v-else-if="cataloguePreview?.issue">
+                    <small role="alert">{{ referenceIssue(cataloguePreview.issue) }}</small>
+                    <ReferenceSpeeds v-if="cataloguePreview.issue==='missing'" :entry="bearingRelease" :rpm="catalogueChoice.rpm" :ring="catalogueChoice.ring" @select="catalogueChoice.rpm=$event"/>
+                  </template>
+                  <small v-else>{{ t('Сонголт зөвхөн энэ графикийн лавлах шугамд үйлчилнэ. Хадгалсан үр дүн өөрчлөгдөхгүй.', 'This choice only affects chart references. Saved results stay unchanged.') }}</small>
+                  <div class="row">
+                    <button type="button" class="btn small primary" :disabled="!cataloguePreview?.markers?.length || bearingLoading || catalogueLoading" @click="finishCatalogue(true)">{{ t('Хэрэглэх', 'Apply') }}</button>
+                    <button type="button" class="btn small" @click="finishCatalogue(false)">{{ t('Цуцлах', 'Cancel') }}</button>
+                  </div>
+                </div>
+                <div v-if="displayReference" class="v47-reference-details">
+                  <strong role="status">{{ cataloguePreview?.markers?.length ? t('Урьдчилан харах', 'Preview') : referenceChanged ? t('Графикийн лавлах', 'Chart reference') : t('Холбогдсон', 'Linked') }} · {{ referenceChannel.name }} · {{ displayReference.name }}</strong>
+                  <small>{{ ringName(displayReference.ring) }} · {{ pretty(displayReference.rpm, 2) }} RPM</small>
+                  <small v-if="displayReference.rpm!==referenceChannel.rpm&&validRpm(referenceChannel.rpm)">{{t('Лавлах шугамын хурд шинжилгээний RPM-ээс ялгаатай.','Reference speed differs from analysis RPM.')}}</small>
+                  <small v-if="displayReference.issue">{{ referenceIssue(displayReference.issue) }}</small>
                   <template v-else>
-                    <dl class="v47-marker-values" v-if="channel.bearing.markers?.length">
-                      <template v-for="marker in channel.bearing.markers" :key="marker.name"><dt>{{ marker.name }}</dt><dd>{{ pretty(marker.hz, 5) }} Hz</dd></template>
+                    <dl class="v47-marker-values">
+                      <template v-for="marker in displayReference.markers" :key="marker.name"><dt>{{ marker.name }}</dt><dd>{{ pretty(marker.hz, 5) }} Hz</dd></template>
                     </dl>
-                    <small>{{ channel.bearing.source }} · {{ channel.bearing.filename }} / {{ channel.bearing.sheet }} / {{ channel.bearing.sourceRow }}</small>
+                    <small>{{ displayReference.source }} · {{ displayReference.filename }} / {{ displayReference.sheet }} / {{ displayReference.sourceRow }}</small>
+                    <small v-if="!frequencyPlot">{{ t('Лавлах шугамыг давтамжийн график дээр харна.', 'Reference lines appear on frequency plots.') }}</small>
+                    <small v-else-if="hidden[referenceChannel.id]">{{ t('Энэ цуваа түр нуугдсан байна.', 'This series is hidden.') }}</small>
+                    <small v-else-if="!showBearings">{{ t('Шугамыг харахын тулд «Холхивчны лавлах»-ыг идэвхжүүлнэ үү.', 'Enable bearing reference lines to show markers.') }}</small>
                   </template>
                 </div>
-                <small v-else>{{ t('Каталог сонгоогүй', 'No catalogue selected') }}</small>
+                <small v-else-if="!catalogueChoice">{{ t('Каталог сонгоогүй', 'No catalogue selected') }}</small>
+                <div v-if="!catalogueChoice && current?.status === 'SUCCEEDED'" class="row">
+                  <small v-if="isV47Profile(current.profileId) && !validRpm(referenceChannel.rpm)">{{ t('Холхивчны лавлахад энэ сувгийн хэмжсэн RPM шаардлагатай.', 'This channel needs a measured RPM for bearing references.') }}</small>
+                  <button v-else type="button" ref="catalogueButton" class="btn small v47-fit" @click="openCatalogue">{{ t('Каталогоос сонгох', 'Choose from catalogue') }}</button>
+                  <button v-if="referenceChanged" type="button" class="btn small" @click="resetCatalogue">{{ t('Эх лавлахыг сэргээх', 'Restore original reference') }}</button>
+                </div>
               </template>
-              <RouterLink class="btn small v47-fit" :to="editInputs">{{ t('Каталогоос сонгох', 'Choose from catalogue') }}</RouterLink>
             </template>
             <template v-else>
             <div v-if="selected.length" class="stack compact">
@@ -1169,6 +1269,10 @@ onUnmounted(() => {
                 </label>
                 <template v-if="bearingItem">
                   <label class="field"><span>{{ t('Цувааны RPM', 'Series RPM') }}</span><input v-model.number="bearingItem.rpm" type="number" min="0.000001" step="any" :placeholder="rpmAt(bearingItem) || '—'" :disabled="waiting"><small>{{ t('Эх хэмжилт', 'Source reading') }} · {{ pretty(bearingItem.record.rpm,2) }} RPM</small></label>
+                  <button v-if="bearingItem.record.bearingSuggestion && bearings.some(b=>b.id===bearingItem.record.bearingSuggestion.id) && bearingItem.record.bearingSuggestion.id!==bearingItem.bearingChoice"
+                    type="button" class="btn small" :disabled="waiting" @click="chooseBearing(bearingItem.record.bearingSuggestion.id)">
+                    {{t('Цэгийн холхивчийг сонгох','Use point bearing')}} · {{bearingItem.record.bearingSuggestion.name}}
+                  </button>
                   <BearingModelPicker :model-value="bearingItem.bearingChoice" @update:model-value="chooseBearing" :key="bearingItem.channelId" :items="bearings"
                     class="v47-compact" :disabled="waiting" :loading="catalogueLoading" />
                   <small v-if="catalogueError" role="alert">{{ catalogueError }}
@@ -1188,7 +1292,10 @@ onUnmounted(() => {
                   <template v-if="bearingRelease">
                     <label class="field"><span>{{ t('Эргэх цагираг', 'Rotating ring') }}</span><select v-model="bearingItem.ring" :disabled="waiting"><option value="inner">{{ ringName('inner') }}</option><option value="outer">{{ ringName('outer') }}</option></select></label>
                     <label class="field"><span>{{ t('Каталогийн лавлах RPM', 'Catalogue reference RPM') }}</span><input v-model.number="bearingItem.referenceRpm" type="number" min="0.000001" step="any" :placeholder="rpmAt(bearingItem) || '—'" :disabled="waiting"></label>
-                    <small v-if="bearingPreview?.issue" class="muted">{{ referenceIssue(bearingPreview.issue) }}</small>
+                    <template v-if="bearingPreview?.issue">
+                      <small class="muted">{{ referenceIssue(bearingPreview.issue) }}</small>
+                      <ReferenceSpeeds v-if="bearingPreview.issue==='missing'" :entry="bearingRelease" :rpm="bearingItem.referenceRpm===''?rpmAt(bearingItem):bearingItem.referenceRpm" :ring="bearingItem.ring" :disabled="waiting" @select="bearingItem.referenceRpm=$event"/>
+                    </template>
                     <template v-else-if="bearingPreview">
                       <dl class="v47-marker-values">
                         <template v-for="marker in bearingPreview.markers" :key="marker.name"><dt>{{ marker.name }}</dt><dd>{{ pretty(marker.hz, 5) }} Hz</dd></template>
@@ -1246,7 +1353,7 @@ onUnmounted(() => {
                   <label class="field"><span>{{ t('RPM-ийн хүлцэл', 'RPM tolerance') }} · ± RPM</span><input v-model.number="rpmTolerance" type="number" min="0" step="any"></label>
                   <label class="field"><span>{{ t('Давтамжийн хүлцэл', 'Frequency tolerance') }} · ± Hz</span><input v-model.number="frequencyTolerance" type="number" min="0" step="any"></label>
                 </div>
-                <template v-if="bearingItem && !plotChannels.get(bearingItem.channelId)?.bearing">
+                <template v-if="bearingItem && !displayReference">
                   <label class="field"><span>{{ t('Гар лавлахын эх', 'Manual reference source') }}</span>
                     <input v-model="manualSource" maxlength="150" :placeholder="t('Эх баримтын нэр', 'Source document')"></label>
                   <div v-for="family in bearingFamilies" :key="family" class="fields v47-tolerance">
@@ -1261,11 +1368,17 @@ onUnmounted(() => {
                 <div class="stack compact v47-tolerance">
                   <small v-if="standardLoad === 'loading'" role="status">{{ t('Стандартын сан уншиж байна…', 'Loading standards…') }}</small>
                   <small v-else-if="standardLoad === 'error'" role="alert">{{ t('Стандартын сан холбогдсонгүй.', 'Could not load standards.') }}</small>
+                  <template v-else-if="standardGaps.length">
+                    <small v-for="gap in standardGaps" :key="gap.ref?.id || gap.issue">{{ t(...issueLabels[gap.issue]) }}
+                      <span v-if="gap.ref">{{ gap.ref.code }} · {{ gap.ref.applicability.startHz }}–{{ gap.ref.applicability.endHz }} Hz</span>
+                    </small>
+                  </template>
                   <small v-else-if="!standardRows.length">{{ t('Сонгосон цувааны баталгаажсан PSD зурваст тохирох идэвхтэй босго алга.', 'No active threshold matches the selected series and validated PSD band.') }}</small>
                   <div v-for="{ row, reference } in standardRows" :key="reference.id + row.id" class="v47-reference-details">
-                    <strong>{{ reference.code }} · {{ reference.edition }} · v{{ reference.version }}</strong>
-                    <small>{{ row.startHz }}–{{ row.endHz }} Hz · RMS {{ pretty(row.value, 5) }} {{ row.unit }}</small>
-                    <small>{{ t('Дээд хязгаар', 'Upper limit') }} · {{ pretty(reference.applicability.limit, 5) }} {{ row.unit }}</small>
+                    <strong>{{ reference.code }} · {{ reference.edition }} · {{ reference.clause }} · v{{ reference.version }}</strong>
+                    <small>{{ row.startHz }}–{{ row.endHz }} Hz · RMS {{ row.value }} {{ row.unit }}</small>
+                    <small>{{ t('Дээд хязгаар', 'Upper limit') }} · {{ reference.applicability.limit }} {{ row.unit }}</small>
+                    <small>{{ row.value>reference.applicability.limit ? t('Хязгаараас давсан','Above limit') : t('Хязгаарт багтсан','Within limit') }} · {{ t('Урьдчилсан харьцуулалт','Preliminary comparison') }}</small>
                   </div>
                   <RouterLink class="link" to="/standards">{{ t('Стандартын сан', 'Standards library') }}</RouterLink>
                 </div>

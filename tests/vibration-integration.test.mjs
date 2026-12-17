@@ -83,6 +83,12 @@ test("the Vibration routes use the real Vue bundle and a separate owner workspac
     assert.equal(incoming.items[0].packet.stream,'history');
     assert.equal(incoming.items[0].packet.values.temperature,30);
     assert.equal(incoming.items[0].sensor.binding.point.id,'P01-M1');
+    // The Flowsheet uses the same scoped feed as Inputs & Data.
+    assert.deepEqual(await (await management("inputs",{countOnly:true})).json(),{total:1,waves:0});
+    assert.equal((await (await management("inputs",{devices:["other",id],kind:"trend"})).json()).total,1);
+    assert.equal((await (await management("inputs",{devices:["other","none"]})).json()).total,0);
+    assert.equal((await (await management("inputs",{since:new Date().toISOString()})).json()).total,0);
+    assert.equal((await management("inputs",{devices:["invalid id"]})).status,422);
     assert.equal((await management("disable",{id})).status,200);
     assert.equal((await uplink()).status,401);
 
@@ -91,5 +97,21 @@ test("the Vibration routes use the real Vue bundle and a separate owner workspac
     assert.match(logout.headers.get("Set-Cookie"), /Max-Age=0/);
   } finally {
     delete globalThis.__CLOUDFLARE_TEST_ENV__;
+  }
+});
+
+test("virtual and live Vibration are separate, reachable build entries", async () => {
+  const base = new URL("../dist/client/vibration/", import.meta.url);
+  const live = await readFile(new URL("workspace.html", base), "utf8");
+  const virtual = await readFile(new URL("virtual.html", base), "utf8");
+  assert.doesNotMatch(live, /ibex-environment/);
+  assert.match(virtual, /name="ibex-environment" content="virtual"/);
+  assert.match(virtual, /connect-src 'none'/);
+  assert.match(virtual, /src="\/vibration\/assets\/virtual-[^"]+\.js"/);
+  for (const page of [virtual, live]) {
+    for (const [, file] of page.matchAll(/(?:href|src)="\/vibration\/(assets\/[^"]+)"/g)) {
+      const content = await readFile(new URL(file, base));
+      assert.ok(content.length > 0, file);
+    }
   }
 });

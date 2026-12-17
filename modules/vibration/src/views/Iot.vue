@@ -4,7 +4,7 @@ import {computed,defineAsyncComponent,onMounted,onBeforeUnmount,ref} from 'vue';
 import {useRoute,useRouter} from 'vue-router';
 import {Activity,ArrowRight,RadioTower,Router as Gateway,Plus,Download,RefreshCw,Settings2,Upload,FileInput,ShieldCheck,Database,Copy,ChevronRight} from '@lucide/vue';
 import {may,pretty,t,formatTime} from '../client.js';
-import {endpoint,explain,iot,openWave,trendLines} from '../iot-client.js';
+import {endpoint,explain,iot,openWave,trendLines,flagText as flags} from '../iot-client.js';
 import {modulePath} from '../module-paths.js';
 import {invalidRow} from '../iot-relay.js';
 import IotRelay from '../components/IotRelay.vue';
@@ -47,10 +47,6 @@ const latency=computed(()=>{
 });
 const eventPhases=computed(()=>new Set(packets.value.filter(p=>p.eventId===active.value?.eventId).map(p=>p.phase)));
 const source=p=>p.source==='relay'?t('Файлаас дамжуулсан','File relay'):p.source==='replay'?t('Нөхөн оруулсан','Replayed'):'Gateway';
-const flags=k=>({
-  late:t('Хоцорсон','Late'),clock:t('Цаг зөрсөн','Clock skew'),gap:t('Тасалдал','Gap'),unverified:t('Баталгаажаагүй','Unverified'),
-  clipped:t('Хязгаарт хүрсэн','Clipped'),constant:t('Тогтмол утга','Constant'),out_of_order:t('Дараалал зөрсөн','Out of order'),sequence_gap:t('Дугаар тасарсан','Sequence gap')
-})[k]||k;
 function status(d){
   if(!d.active)return t('Идэвхгүй','Disabled');
   if(!d.lastReceived)return t('Хүлээж байна','Waiting');

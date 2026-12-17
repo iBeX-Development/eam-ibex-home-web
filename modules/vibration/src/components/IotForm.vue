@@ -1,9 +1,11 @@
 <script setup>
+import EquipmentPicker from './EquipmentPicker.vue';
+import {api} from '../client.js';
 import {computed,onMounted,ref,reactive} from 'vue';
 import {useRoute} from 'vue-router';
 import {points as builtInPoints} from '../measurement-points.js';
 import {t,may} from '../client.js';
-import {allLocal,iot,explain} from '../iot-client.js';
+import {iot,explain} from '../iot-client.js';
 const props=defineProps({device:Object});
 const emit=defineEmits(['saved','cancel']);
 const route=useRoute();
@@ -17,7 +19,7 @@ async function loadPoints(preselect){
   if(!fields.equipmentId)return;
   const selected=fields.equipmentId;
   try{
-    const result=await allLocal('/equipment/'+encodeURIComponent(selected)+'/points');
+    const result=(await api('/equipment/'+encodeURIComponent(selected)+'/options')).items;
     if(fields.equipmentId!==selected)return;
     points.value=result;
     fields.pointId=points.value.find(p=>p.id===preselect)?.id||points.value[0]?.id||'';
@@ -26,7 +28,7 @@ async function loadPoints(preselect){
 onMounted(async()=>{
   try{
     if(!props.device){
-      assets.value=await allLocal('/equipment');
+      assets.value=(await api('/equipment?options=1')).items;
       fields.equipmentId=assets.value.find(a=>a.id===route.query.equipment)?.id||assets.value[0]?.id||'';
       await loadPoints(route.query.point);
     }
@@ -58,8 +60,8 @@ async function save(){
     <h2>{{ device?t('Хэмжилтийн босго ба хугацаа','Thresholds and intervals'):t('Мэдрэгч бүртгэх','Register sensor') }}</h2>
     <template v-if="!device">
       <div class="fields">
-        <label class="field"><span>{{ t('Төхөөрөмж','Equipment') }}</span><select required v-model="fields.equipmentId" @change="loadPoints()"><option v-for="asset in assets" :key="asset.id" :value="asset.id">{{ name(asset) }}</option></select></label>
-        <label class="field"><span>{{ t('Хэмжилтийн цэг','Measurement point') }}</span><select required v-model="fields.pointId"><option v-for="point in points" :key="point.id" :value="point.id">{{ name(point) }}</option></select></label>
+        <EquipmentPicker v-model="fields.equipmentId" :items="assets" :label="t('Төхөөрөмж','Equipment')" @change="loadPoints()" />
+        <EquipmentPicker v-model="fields.pointId" :items="points" :label="t('Хэмжилтийн цэг','Measurement point')" :disabled="!points.length" :placeholder="t('Цэг хайх','Search points')" />
       </div>
       <RouterLink v-if="!loading&&!selectedPoint" class="link" :to="'/assets/'+fields.equipmentId">{{ t('Эхлээд төхөөрөмж, хэмжилтийн цэгээ бүртгэнэ үү.','Register equipment and a point first.') }}</RouterLink>
       <div class="fields">

@@ -22,6 +22,13 @@
       "when": 1797324913312,
       "tag": "0002_viot_intake",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797464234379,
+      "tag": "0003_vibration_standard_reviews",
+      "breakpoints": true
     }
   ]
 }

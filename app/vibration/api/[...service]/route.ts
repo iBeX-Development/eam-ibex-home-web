@@ -14,6 +14,7 @@ const iotBindings = () => ({
 const paths = new Set([
   "/api/account",
   "/api/account/members",
+  "/api/account/standard-reviews",
   "/api/account/sign-out",
   "/api/ai/settings/status",
   "/api/ai/settings/models",

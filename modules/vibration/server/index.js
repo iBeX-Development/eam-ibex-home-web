@@ -1,3 +1,4 @@
+import { standardReviews } from './standard-reviews.js';
 import { handleAi } from './ai.js';
 import { changeWorkspaceRole, workspaceAccess, workspaceMembers, workspaceProfile } from './workspace.js';
 
@@ -76,6 +77,9 @@ export async function handleVibrationRequest(request, env, user) {
     } });
   }
   try {
+    if (url.pathname === '/api/account/standard-reviews') {
+      return await standardReviews(request,env,user,await workspaceAccess(env,user),json);
+    }
     if (ai || url.pathname === '/api/account/members') {
       const access = await workspaceAccess(env, user);
       if (ai) {

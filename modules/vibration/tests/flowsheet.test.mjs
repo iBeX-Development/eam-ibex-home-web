@@ -50,8 +50,9 @@ test('sensor workflow enters quality through the shared input on wide and compac
 
 test('overview, training and directory preserve the two IoT routes in both languages', async()=>{
   const {workflowLinks,trainingPositions,inPathway}=await import('../src/flowsheet-layout.js');
-  assert.equal(workflowLinks.length,29);
-  assert.equal(new Set(workflowLinks.map(l=>l.from+'-'+l.to)).size,29);
+  assert.equal(workflowLinks.length,30);
+  assert.ok(workflowLinks.some(link=>link.from==='standards' && link.to==='analysis'));
+  assert.equal(new Set(workflowLinks.map(l=>l.from+'-'+l.to)).size,30);
   for(const edge of workflowLinks) {
     assert.ok(workflowDetails[edge.from] && workflowDetails[edge.to]);
     assert.ok(inPathway(edge,'links'));

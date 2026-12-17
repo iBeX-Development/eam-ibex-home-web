@@ -1,4 +1,5 @@
 <script setup>
+import EquipmentPicker from '../components/EquipmentPicker.vue';
 import IotInputs from '../components/IotInputs.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -75,14 +76,17 @@ async function load(next = null) {
 watch(equipmentId, async value => {
   pointId.value = '';
   folder.value = '';
-  points.value = value ? await api('/equipment/' + value + '/points').then(r => r.items).catch(() => []) : [];
+  points.value = [];
+  const rows = value ? await api('/equipment/' + encodeURIComponent(value) + '/options').then(r => r.items).catch(() => []) : [];
+  if (equipmentId.value !== value) return;
+  points.value = rows;
   await load();
 });
 watch([pointId, quality, from, to, search], () => { folder.value = ''; void load(); });
 watch(folder, () => load());
 watch(() => route.query.sessionId, () => load());
 onMounted(async () => {
-  try { equipment.value = (await api('/equipment?limit=100')).items; } catch (problem) { error.value = problem.message; }
+  try { equipment.value = (await api('/equipment?options=1')).items; } catch (problem) { error.value = problem.message; }
   await load();
 });
 function pick(id) {
@@ -119,8 +123,8 @@ async function download(id) {
     <div class="panel">
       <div class="filters">
         <label class="field"><span>{{ t('Хэмжилт хайх','Search measurements') }}</span><input v-model="search" type="search" :placeholder="t('Нэр, огноо, код','Name, date, code')"></label>
-        <label class="field"><span>{{ t('Төхөөрөмж', 'Equipment') }}</span><select v-model="equipmentId"><option value="">{{ t('Бүгд', 'All') }}</option><option v-for="asset in equipment" :key="asset.id" :value="asset.id">{{ asset.name }}</option></select></label>
-        <label class="field"><span>{{ t('Цэг', 'Point') }}</span><select v-model="pointId" :disabled="!equipmentId"><option value="">{{ t('Бүх цэг', 'All points') }}</option><option v-for="point in points" :key="point.id" :value="point.id">{{ point.code }} · {{ point.name }}</option></select></label>
+        <EquipmentPicker v-model="equipmentId" :items="equipment" :label="t('Төхөөрөмж','Equipment')" :all="t('Бүгд','All')" />
+        <EquipmentPicker v-model="pointId" :items="points" :label="t('Цэг','Point')" :disabled="!equipmentId" :all="t('Бүх цэг','All points')" :placeholder="t('Цэг хайх','Search points')" />
         <label class="field"><span>{{ t('Чанар', 'Quality') }}</span><select v-model="quality"><option value="">{{ t('Бүгд', 'All') }}</option><option value="valid">{{ t('Хүчинтэй', 'Valid') }}</option><option value="limited">{{ t('Хязгаарлагдсан', 'Limited') }}</option></select></label>
         <label class="field"><span>{{ t('Хэмжсэн өдрөөс', 'Measured from') }}</span><input v-model="from" type="date" :max="to || undefined"></label>
         <label class="field"><span>{{ t('Хэмжсэн өдөр хүртэл', 'Measured through') }}</span><input v-model="to" type="date" :min="from || undefined"></label>
@@ -154,7 +158,7 @@ async function download(id) {
           <tbody>
             <tr v-for="r in records" :key="r.id">
               <td><input type="checkbox" :checked="selected.includes(r.id)" :disabled="!selected.includes(r.id) && selected.length >= 6" :aria-label="r.sessionName" @change="pick(r.id)"></td>
-              <td><strong>{{ r.equipmentCode }} · {{ r.pointCode }}</strong><small>{{ r.pointName }}</small><small>{{ [r.manufacturer,r.model].filter(Boolean).join(' · ') || t('Ангилаагүй','Unclassified') }}</small></td>
+              <td><strong>{{ r.equipmentCode }} · {{ r.pointCode }}</strong><small v-if="r.equipmentLocation">{{r.equipmentLocation}}</small><small>{{ r.pointName }}</small><small>{{ [r.manufacturer,r.model].filter(Boolean).join(' · ') || t('Ангилаагүй','Unclassified') }}</small></td>
               <td><RouterLink class="link" :to="'/measurements/' + r.id">{{ r.sessionName }}</RouterLink><small>{{ r.filename }}</small></td>
               <td class="num">{{ formatTime(r.measuredAt) }}</td>
               <td class="num">{{ r.sampleRate ? pretty(r.sampleRate, 1) + ' Hz' : '—' }}</td>

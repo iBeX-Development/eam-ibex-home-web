@@ -38,7 +38,7 @@
   mix-blend-mode: screen;
   pointer-events: none;
   mask-image: radial-gradient(ellipse at center, #000 0% 62%, transparent 78%);
-  background: url("/brand-orb-poster.png") center / 100% 100% no-repeat;
+  background: url("/brand-orb-poster.png?v=93.1") center / 100% 100% no-repeat;
 }
 
 .core .brand-orb.is-playing {

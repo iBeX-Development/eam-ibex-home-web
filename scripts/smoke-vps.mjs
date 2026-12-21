@@ -79,7 +79,20 @@ try {
     await response.arrayBuffer();
   }
 
-  const orbMedia = await fetch(`${origin}/brand-orb-planes.mp4`, {
+  for (const [path, type] of [
+    ["/brand-orb.js?v=93.1", /javascript/],
+    ["/brand-orb-rays.js", /javascript/],
+    ["/brand-orb.css?v=93.1", /text\/css/],
+    ["/brand-orb-poster.png?v=93.1", /image\/png/],
+  ]) {
+    const asset = await fetch(origin + path, { signal: AbortSignal.timeout(2_000) });
+    assertStatus(asset, 200, path);
+    if (!type.test(asset.headers.get("content-type")) || !(await asset.arrayBuffer()).byteLength) {
+      throw new Error(`Invalid homepage orb asset: ${path}`);
+    }
+  }
+
+  const orbMedia = await fetch(`${origin}/brand-orb-planes.mp4?v=93.1`, {
     headers: { Range: "bytes=0-511" },
     signal: AbortSignal.timeout(2_000),
   });

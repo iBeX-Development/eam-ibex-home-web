@@ -1,3 +1,5 @@
+import { createRays } from "./brand-orb-rays.js";
+
 const canvas = document.getElementById("brandOrb");
 const output = canvas.getContext("2d");
 const buffer = document.createElement("canvas");
@@ -15,26 +17,33 @@ media.defaultMuted = true;
 media.playsInline = true;
 media.loop = true;
 media.preload = "metadata";
-media.src = "/brand-orb-planes.mp4";
+media.src = "/brand-orb-planes.mp4?v=93.1";
 
 let framePending = false;
 let lastTime = -1;
 let visible = true;
+let clock = 0;
+let paintRays;
+const frame = output.createImageData(canvas.width, canvas.height);
 
-function drawFrame() {
+function drawFrame(_, metadata) {
   framePending = false;
-  if (media.paused || reducedMotion.matches) return;
-  if (media.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && media.currentTime !== lastTime) {
+  if (media.paused || !visible || document.hidden || reducedMotion.matches) return;
+  const time = metadata?.mediaTime ?? media.currentTime;
+  if (media.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && time !== lastTime) {
     const { width, height } = canvas;
+    paintRays ??= createRays(output);
     input.drawImage(media, 0, 0, width, height * 2);
     const image = input.getImageData(0, 0, width, height * 2);
-    const frame = output.createImageData(width, height);
     const offset = width * height * 4;
     frame.data.set(image.data.subarray(0, offset));
     for (let i = 0; i < offset; i += 4) frame.data[i + 3] = image.data[i + offset];
-    output.putImageData(frame, 0, 0);
+    if (lastTime >= 0) {
+      clock += time - lastTime + (time < lastTime ? media.duration : 0);
+    }
+    paintRays(image.data, frame, time, clock, document.body.classList.contains("theme-day"));
     canvas.classList.add("is-playing");
-    lastTime = media.currentTime;
+    lastTime = time;
   }
   scheduleFrame();
 }
@@ -50,6 +59,7 @@ function syncPlayback() {
   if (reducedMotion.matches || document.hidden || !visible) {
     media.pause();
     if (reducedMotion.matches) {
+      lastTime = -1;
       output.clearRect(0, 0, canvas.width, canvas.height);
       canvas.classList.remove("is-playing");
     }

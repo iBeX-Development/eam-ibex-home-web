@@ -11,7 +11,8 @@ test("the core and module buttons share a centered, stable coordinate space", ()
   assert.doesNotMatch(coreRule, /--mx|--my|translate3d/);
   assert.match(source, /cx=core\.offsetLeft,cy=core\.offsetTop/);
   assert.match(source, /id="brandOrb"/);
-  assert.match(source, /src="\/brand-orb\.js"/);
+  assert.match(source, /src="\/brand-orb\.js\?v=93\.1"/);
+  assert.match(source, /href="\/brand-orb\.css\?v=93\.1"/);
 });
 
 test("the module markers sit nearest the sphere on the rounded inner edge", () => {

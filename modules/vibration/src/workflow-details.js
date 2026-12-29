@@ -152,7 +152,14 @@ export const workflowDetails = {
       check: ['Сонгосон шүүлтэд тохирох бичлэгүүдийг жагсааж, чанарын төлөв ба файлыг харуулна.', 'Matching records are listed with their source file and quality status.'],
       action: ['Төхөөрөмж, цэг, хугацаа, чанараар шүүх эсвэл нэрээр хайна.', 'Filter by equipment, point, date, or quality, or search by name.'],
       output: ['Хамаарах хэмжилтүүдийн жагсаалт.', 'A shortlist of relevant measurements.'],
-    }),
+    }, { branches: [
+      step('manage-measurements', ['Шилжүүлэх, архивлах, устгах', 'Move, archive or delete'], {
+        input: ['Нэг мөрийн ⋯ цэсийг нээх эсвэл хэд хэдэн хэмжилт чагтална.', 'Open ⋯ for one record or check several rows.'],
+        check: ['«Бүгдийг сонгох» нь шүүлтэд таарсан бүх хуудсыг хамарна. Тоо, файлын нэрсийг шалгана.', 'Select all includes every page matching your filters. Check the count and filenames.'],
+        action: ['Шилжүүлэхдээ хавтас эсвэл төхөөрөмж, цэгээ сонгоно. Архивлах, устгахдаа сонголтоо баталгаажуулна.', 'Choose a folder or equipment and point for a move. Confirm archiving or moving to Trash.'],
+        output: ['«Архив» эсвэл «Хогийн сав» дотроос сэргээнэ. Хэмжилтийн дэлгэрэнгүйд үйлдлийн түүх хадгалагдана.', 'Restore from Archive or Trash. Measurement details show the change history.'],
+      }, { condition: ['Хэмжилтүүдийг цэгцлэх', 'Organize measurements'], role: 'operator', open: '/measurements' }),
+    ] }),
     step('record', ['Бичлэгийн дэлгэрэнгүйг нээх', 'Open the measurement record'], {
       input: ['Нэг хэмжилт ба холбоотой эх файл, сесс, суваг.', 'One measurement and its source, session, and channels.'],
       check: ['Бичлэгийн мета өгөгдөл, чанар, оролтын хувилбаруудыг харуулна.', 'The record shows metadata, quality findings, and input revisions.'],

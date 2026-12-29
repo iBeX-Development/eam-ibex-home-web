@@ -482,6 +482,7 @@ async function addRecord(recordId, channelId, revisionId) {
     return;
   }
   const record = await api('/records/' + recordId + (revisionId ? '?inputRevisionId=' + encodeURIComponent(revisionId) : ''));
+  if (record.management && record.management.state !== 'active') throw new Error(t('Эхлээд хэмжилтийг сэргээнэ үү.', 'Restore this measurement first.'));
   const channel = channelId ? record.channels.find(item => item.id === channelId)
     : record.channels.find(item => !selectedChannels.value.has(item.id));
   if (channel && !selectedChannels.value.has(channel.id)) {

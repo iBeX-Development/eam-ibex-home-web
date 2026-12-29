@@ -1,4 +1,5 @@
 import { list, get, findIndexed, write, serialize, auditEntry, requireWorkspaceRole, workspaceActor } from '../preview/store.js';
+import { isActive } from '../preview/measurement-management.js';
 import { referenceSha } from '../preview/measurement-provenance.js';
 import { canonicalJson } from '../preview/input-validation.js';
 import { requireStorage } from '../preview/storage-budget.js';
@@ -41,7 +42,7 @@ const text = (x, max) => typeof x === 'string' ? x.trim().slice(0, max) : '';
 const permitted = c => ['acceleration','velocity','displacement'].includes(c.quantity);
 const currentData = async id => {
   const r = await get('records', id);
-  check(r, 'STALE');
+  check(r && isActive(r), 'STALE');
   return r;
 };
 function dataIssue(r, c) {
@@ -76,6 +77,7 @@ export async function captureState(packet, device) {
   if (!packet.wave) return {status:packet.inputState==='review' || packet.stream==='clock' ? 'review' : 'trend'};
   const imp = await findIndexed('imports','byRequest','iot-'+packet.id);
   const r = imp?.recordId ? await get('records',imp.recordId) : null;
+  if (r && !isActive(r)) return { recordId: r.id, status: 'review' };
   if (r && (r.manifest?.iot?.packetId!==packet.id || r.manifest.iot.registration!==device.id ||
     r.sourceSha256!==packet.wave.sha256)) return {status:'review'};
   const recordId = r?.id;
@@ -93,7 +95,7 @@ export async function captureState(packet, device) {
 export async function inventory() {
   const [records, marks] = await Promise.all([list('records'), list('trainingLabels')]);
   const saved = new Map(marks.map(m => [m.id, m]));
-  return records.sort(newest).map(r => {
+  return records.filter(isActive).sort(newest).map(r => {
     const mark = saved.get(r.inputRevisionId);
     const info = describe(r, mark?.channel);
     const label = text(r.faultLabel,80).toLowerCase();
@@ -127,7 +129,8 @@ export async function saveLabels(rows) {
 }
 
 async function featureRow(row) {
-  const signal = await get('signals', row.revision);
+  const revision = await get('revisions', row.revision);
+  const signal = await get('signals', revision?.record?.signalRevisionId ?? row.revision);
   const data = signal?.channels.find(c => c.id === row.channel);
   check(data?.signal?.length === row.count && data.unit === row.unit, 'BAD_SIGNAL');
   return { ...row, ...await extract(sampleWindows(data.signal), row.hz) };

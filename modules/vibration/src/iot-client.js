@@ -5,6 +5,7 @@ import {workspaceActor,serialize,get,findIndexed,write,auditEntry,requireWorkspa
 import {api,t} from './client.js';
 import {refreshIotEvidence} from './preview/api.js';
 import {calibrationApplies} from './preview/calibration.js';
+import {isActive,requireActive} from './preview/measurement-management.js';
 import {captureForm} from './iot-import.js';
 
 export const endpoint=()=>new URL(modulePath('api/iot/v1/uplinks'),location.origin).href;
@@ -72,6 +73,7 @@ async function importWave(d,p,preview) {
   }
   let result;
   if(record){
+    requireActive(record);
     if(record.sourceSha256!==p.wave.sha256 || record.pointId!==d.pointId || record.manifest.iot?.packetId!==p.id)
       throw new Error('PACKET_CONFLICT');
     const recovered=p.resolved && record.manifest.iot.flags?.includes('sequence_gap');
@@ -135,7 +137,10 @@ async function syncPage(){
     if(packet.inputState==='review')continue;
     const prev=await findIndexed('imports','byRequest','iot-'+packet.id);
     if(prev?.status==='READY' && !packet.resolved)continue;
-    if(prev?.status==='READY' && !(await get('records',prev.recordId))?.manifest?.iot?.flags?.includes('sequence_gap'))continue;
+    if(prev?.status==='READY'){
+      const record=await get('records',prev.recordId);
+      if(!record || !isActive(record) || !record.manifest?.iot?.flags?.includes('sequence_gap'))continue;
+    }
     try{
       await openWave(sensor,packet);
       results.count++;

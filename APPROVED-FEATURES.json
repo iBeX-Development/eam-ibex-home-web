@@ -4,6 +4,7 @@
   "developmentBaseline": { "siteVersion": 88, "commit": "246b0a35866523e7a186cc99a658b80a2c37c346" },
   "baseline": { "siteVersion": 77, "commit": "530d57a3b7ecdf4f1fab2bfb9b259619ee7a8116" },
   "features": [
+    { "id": "VIBRATION-MEASUREMENT-MANAGEMENT", "mustPreserve": ["selection scoped to filtered measurements", "atomic move to folder or registered equipment point", "archive and recoverable trash with previous-state restore", "original signal, prior evidence and workspace audit retained"] },
     { "id": "V93.1-HEARTBEAT-RAYS", "mustPreserve": ["original 9.6-second purple heartbeat and surface detail", "outward spectrum rays with fading tips synced to both beats", "compact side clearance, day and night palettes and reduced-motion poster"] },
     { "id": "V92-CENTERED-HOME-CORE", "mustPreserve": ["centered pulsing and rotating purple sphere", "14 radial module buttons with inward-facing dots", "module detail interactions without connector lines"] },
     { "id": "V91-VIBRATION-INTEGRATION", "mustPreserve": ["Home Web content, navigation and visual assets outside the approved V92 core changes", "Vibration Analysis Vue routes under /vibration", "Vibration-specific profile and data boundary", "Home Web account authorization on self-hosted deployments"] },

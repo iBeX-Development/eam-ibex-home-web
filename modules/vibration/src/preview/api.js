@@ -11,7 +11,8 @@ import { version } from '../build-info.js';
 import { advancedMethods, supportedMethods } from './advanced-dsp.js';
 import { DEFAULT_BANDS, MAX_FILE_BYTES } from './dsp.js';
 import { isMatlab, matlabIssue, recommendedProfile, requiresMeasuredRpm, dspProfileIssues, dspProfileName, V47_FFT, V47_MATLAB, isV47Profile } from './dsp-profiles.js';
-import { auditEntry as audit, countIndexed, countRows, datedPage, findIndexed, get, list, listIndexed, monitoringStore,
+import { isActive, requireActive, recordState, recordStates, selectionItem, manageMeasurements } from './measurement-management.js';
+import { auditEntry as audit, countIndexed, datedPage, findIndexed, get, list, listIndexed, monitoringStore,
   requireWorkspaceRole, serialize, workspaceActor, write } from './store.js';
 import { calculate } from './worker-client.js';
 import { TABLE_EXTENSIONS, extension } from './import-tables.js';
@@ -224,7 +225,8 @@ async function completeImport(meta, pending, session, original, priorAttempt = n
   };
   const state = { ...meta, status: 'READY', recordId: item.id, issue: null };
   const entries = [
-    ['records', item], ['revisions', { id: inputRevisionId, recordId: item.id, record: item }],
+    ['records', original?.management ? { ...item, management: original.management } : item],
+    ['revisions', { id: inputRevisionId, recordId: item.id, record: item }],
     ['signals', { id: inputRevisionId, time: result.time, speedTrace: result.speedTrace, channels: result.channels }],
     ['imports', state], job(meta.jobId, 'IMPORT', item.id), audit('measurement.import', item.id, item.inputRevisionId), ...finish,
     ...(pending.newSession ? [['sessions', pending.newSession], audit('measurement.session', pending.newSession.id)] : []),
@@ -255,8 +257,9 @@ async function resumeImport(id) {
   if (meta.status !== 'VALIDATING') return meta;
   const pending = checked(await get('pendingImports', id));
   const session = checked(await get('sessions', pending.manifest.sessionId) ?? pending.newSession);
-  const original = pending.originalRevisionId ? checked(await get('revisions', pending.originalRevisionId)).record : null;
-  if (original && (await record(original.id)).inputRevisionId !== pending.originalRevisionId) {
+  const prior = pending.originalRevisionId ? checked(await get('revisions', pending.originalRevisionId)) : null;
+  const original = prior ? requireActive(await record(prior.recordId)) : null;
+  if (original && original.inputRevisionId !== pending.originalRevisionId) {
     const issue = { code: 'REVISION_CHANGED', detail: 'Хэмжилтийн хувилбар өөрчлөгдсөн. Одоогийн хувилбарыг нээнэ үү.' };
     const rejected = { ...meta, status: 'REJECTED', issue };
     await write([['imports', rejected], job(meta.jobId, 'IMPORT', null, issue),
@@ -286,6 +289,12 @@ async function runAnalysis(body, previousRun = null) {
   }
   const revisions = await Promise.all(inputRevisionIds.map(id => get('revisions', id)));
   const details = revisions.map(item => checked(item).record);
+  await Promise.all(details.map(async reading => {
+    const latest = requireActive(checked(await get('records', reading.id)));
+    if (!previousRun && (latest.pointId !== reading.pointId || latest.equipmentId !== reading.equipmentId)) {
+      throw failure('Хэмжилтийн цэг өөрчлөгдсөн. Дахин сонгоно уу. / The measurement point changed. Select the measurement again.', 'REVISION_CHANGED', 412);
+    }
+  }));
   const channels = [];
   const inputs = [];
   const speedSettings = body.speedSettings ?? [];
@@ -297,7 +306,7 @@ async function runAnalysis(body, previousRun = null) {
     const matching = details.filter(item => item.channelIds.includes(channelId));
     if (matching.length !== 1) throw failure('Сувгийн хэмжилтийн хувилбарыг тодорхой сонгоно уу. / Select one input revision for each channel.', 'ANALYSIS_INPUT_INVALID');
     const [reading] = matching;
-    const signal = checked(await get('signals', reading.inputRevisionId));
+    const signal = checked(await get('signals', reading.signalRevisionId ?? reading.inputRevisionId));
     const channel = checked(signal.channels.find(c => c.id === channelId));
     const range = ranges.find(r => r.channelId === channelId);
     const first = range?.firstSample ?? 0;
@@ -792,7 +801,7 @@ async function exportMeasurements(ids, lang, matlab=false) {
   for (const item of items) {
     const method = ['fft', 'spectrum', 'imported_psd', 'trend'].find(value => item.allowedAnalyses.includes(value));
     if (!method) throw failure(item.filename + ': хөрвүүлсэн цуваа үүсгэх нөхцөл хангагдаагүй байна.', 'CONVERSION_UNAVAILABLE');
-    const stored = checked(await get('signals', item.inputRevisionId));
+    const stored = checked(await get('signals', item.signalRevisionId ?? item.inputRevisionId));
     const range = method === 'fft' ? item.uniformRanges.reduce((best, candidate) =>
       !best || candidate.sampleCount > best.sampleCount ? candidate : best, null) : null;
     const from = range?.firstSample ?? 0;
@@ -911,12 +920,21 @@ async function routeRead(group, id, action, query) {
   }
   if (group === 'overview') {
     const states = await Promise.all(['QUEUED', 'RUNNING', 'CANCEL_REQUESTED'].map(state => listIndexed('jobs', 'byStatus', state)));
-    return { records: await countRows('records'), active: states.flat().filter(row => analysisState(row).status !== 'FAILED').length,
+    return { records: (await list('records')).filter(isActive).length, active: states.flat().filter(row => analysisState(row).status !== 'FAILED').length,
       pending: await countIndexed('reviews', 'byStatus', 'PENDING') };
   }
   if (group === 'records') {
-    if (id && action === 'classification-history') return page(order(await listIndexed('classificationHistory', 'byRecord', id)), query);
+    if (id === 'folder-options' && !action) {
+      const names = (await list('records')).map(row => row.management?.folder).filter(Boolean);
+      return { items: [...new Set(names)].sort((a,b) => a.localeCompare(b)) };
+    }
+    if (id && ['classification-history', 'history'].includes(action)) {
+      const rows = await listIndexed('classificationHistory', 'byRecord', id);
+      return page(order(action === 'history' ? rows : rows.filter(row => !row.kind)), query);
+    }
     if (id) return record(id, query.get('inputRevisionId'));
+    const state = query.get('state') || 'active';
+    if (!recordStates.includes(state)) throw failure('Хэмжилтийн төлөв буруу байна. / Invalid measurement state.', 'INVALID_RECORD_STATE');
     const filter = { equipmentId: 'equipmentId', pointId: 'pointId', sessionId: 'sessionId', quality: 'qualityStatus' };
     const joinTaxonomy = new Map((await list('taxonomy')).map(row => [row.id, row]));
     const assets = new Map((await allEquipment()).map(row => [row.id, row]));
@@ -930,14 +948,22 @@ async function routeRead(group, id, action, query) {
       && (!query.has('from') || row.measuredAt >= query.get('from'))
       && (!query.has('before') || row.measuredAt < query.get('before'))
       && matches(row.id, row.filename, row.sessionName, row.measuredAt, row.equipmentCode, row.equipmentLocation, row.pointCode, row.pointName,
-        row.manufacturer, row.model, ...row.channels.map(channel => channel.axis));
-    if (query.get('includeFolders') === '0' && !query.has('folder')) {
-      const result = await indexPage('records', query, row => visible(decorate(row)));
+        row.manufacturer, row.model, row.management?.folder, ...row.channels.map(channel => channel.axis));
+    if (query.get('includeFolders') === '0' && !query.has('folder') && !query.has('collection') && query.get('manage') !== '1') {
+      const result = await indexPage('records', query, row => recordState(row) === state && visible(decorate(row)));
       return { ...result, items: result.items.map(decorate), folders: [] };
     }
     const index = [['sessionId', 'bySession'], ['pointId', 'byPoint'], ['equipmentId', 'byEquipment']].find(([key]) => query.has(key));
     const source = index ? await listIndexed('records', index[1], query.get(index[0])) : await list('records');
-    const filtered = order(source.map(decorate).filter(visible));
+    const matching = source.map(decorate).filter(visible);
+    const counts = { active: 0, archived: 0, trash: 0 };
+    for (const row of matching) counts[recordState(row)]++;
+    const filtered = order(matching.filter(row => recordState(row) === state));
+    const collections = new Map();
+    for (const row of filtered) {
+      const name = row.management?.folder ?? '';
+      collections.set(name, (collections.get(name) || 0) + 1);
+    }
     const folders = new Map();
     for (const row of filtered) {
       for (const axis of new Set(row.channels.map(channel => channel.axis))) {
@@ -947,10 +973,16 @@ async function routeRead(group, id, action, query) {
       }
     }
     const folder = folders.get(query.get('folder'));
-    return { ...page(query.has('folder') ? filtered.filter(row => folder
-      && row.manufacturer === folder.path[0] && row.model === folder.path[1]
-      && row.equipmentId === JSON.parse(folder.id)[2] && row.pointId === JSON.parse(folder.id)[3]
-      && row.channels.some(channel => channel.axis === folder.path[4])) : filtered, query), folders: [...folders.values()] };
+    let results = filtered;
+    if (query.has('folder')) {
+      const parts = folder && JSON.parse(folder.id);
+      results = filtered.filter(row => folder && row.manufacturer === parts[0] && row.model === parts[1]
+        && row.equipmentId === parts[2] && row.pointId === parts[3] && row.channels.some(channel => channel.axis === parts[4]));
+    }
+    if (query.has('collection')) results = results.filter(row => (row.management?.folder ?? '') === query.get('collection'));
+    return { ...page(results, query), folders: [...folders.values()], counts, total: results.length,
+      collections: [...collections].map(([name,count]) => ({ name, count })),
+      ...(query.get('manage') === '1' ? { selection: results.map(selectionItem) } : {}) };
   }
   if (group === 'analyses') {
     if (action === 'series' || action === 'comparison') {
@@ -1026,7 +1058,7 @@ async function routeRead(group, id, action, query) {
 export async function refreshIotEvidence(recordId,baseRevisionId,packet,certificate) {
   requireWorkspaceRole('operator');
   return serialize(async()=>{
-    const original=await record(recordId);
+    const original=requireActive(await record(recordId));
     if(original.inputRevisionId!==baseRevisionId)throw failure('Хэмжилтийг дахин нээнэ үү. / Reopen this measurement.','REVISION_CHANGED',412);
     const capture=original.manifest?.iot;
     if(!capture || capture.packetId!==packet.id || capture.registration!==packet.device ||
@@ -1080,8 +1112,11 @@ async function routeWrite(group, id, action, body, idempotencyKey) {
     await write([['points', point], audit('point.create', point.id)]);
     return point;
   }
+  if (group === 'records' && id === 'manage' && !action) {
+    return manageMeasurements(body, { assetById, pointById, classified });
+  }
   if (group === 'records' && id && action === 'classification') {
-    const row = await record(id);
+    const row = requireActive(await record(id));
     if (body.baseRevision !== row.classificationRevision) throw failure('Ангиллын шинэ хувилбарыг дахин нээнэ үү.', 'REVISION_CHANGED', 412);
     const label = value => typeof value === 'string' ? value.trim().slice(0, 100) : '';
     const entry = { id, manufacturer: label(body.manufacturer), model: label(body.model), revision: row.classificationRevision + 1 };
@@ -1121,7 +1156,7 @@ async function routeWrite(group, id, action, body, idempotencyKey) {
   if (group === 'imports') return importFile(body.get('file'), JSON.parse(body.get('manifest')), idempotencyKey, null,
     body.get('speedFile'), null, body.has('session') ? JSON.parse(body.get('session')) : null);
   if (group === 'records' && action === 'revisions') {
-    const original = await record(id);
+    const original = requireActive(await record(id));
     if (original.manifest?.iot) {
       body.manifest = { ...body.manifest, iot: original.manifest.iot, sensorId: original.sensorId, rpm: original.manifest.rpm };
     }

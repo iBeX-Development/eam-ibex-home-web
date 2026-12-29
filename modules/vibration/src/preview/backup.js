@@ -98,14 +98,27 @@ function assertRows(data) {
     if (keys[name].size !== collection.length) throw invalid();
   }
   const requireId = (name, id) => { if (!keys[name].has(id)) throw invalid(); };
+  const revisions = new Map((data.revisions ?? []).map(row => [row.id, row]));
+  function checkSignal(record, id, revisionId) {
+    const signalId = record?.signalRevisionId ?? revisionId;
+    requireId('signals', signalId);
+    if (signalId === revisionId) return;
+    const source = revisions.get(signalId);
+    if (!source || source.recordId !== id || source.record?.sourceSha256 !== record.sourceSha256 ||
+      source.record.signalRevisionId || revisions.get(revisionId)?.record?.signalRevisionId !== signalId) throw invalid();
+  }
   for (const row of data.records ?? []) {
     requireId('sessions', row.sessionId);
     requireId('revisions', row.inputRevisionId);
-    requireId('signals', row.inputRevisionId);
+    checkSignal(row, row.id, row.inputRevisionId);
+    if (row.management && (!['active','archived','trash'].includes(row.management.state) ||
+      !Number.isSafeInteger(row.management.sequence) || row.management.sequence < 1 ||
+      typeof row.management.folder !== 'string' || row.management.folder.length > 100 ||
+      (row.management.state === 'trash' && !['active','archived'].includes(row.management.priorState)))) throw invalid();
   }
   for (const row of data.revisions ?? []) {
     requireId('records', row.recordId);
-    requireId('signals', row.id);
+    checkSignal(row.record, row.recordId, row.id);
     for (const ref of [row.record?.sourceSha256, row.record?.originalSource?.sha256, row.record?.speedSource?.sha256,
       row.record?.sourceArchive?.sha256, ...(row.record?.attachments ?? []).map(item => item.sha256)].filter(Boolean)) requireId('sources', ref);
   }
